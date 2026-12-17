@@ -136,7 +136,7 @@ final class App: NSObject, NSApplicationDelegate {
             GetEventParameter(event, EventParamName(kEventParamDirectObject), EventParamType(typeEventHotKeyID),
                               nil, MemoryLayout<EventHotKeyID>.size, nil, &id)
             let n = Int(id.id)
-            MainActor.assumeIsolated { 
+            MainActor.assumeIsolated {
                 let app = NSApp.delegate as? App
                 if n == 99 { app?.closePanel() } else { app?.model.hotkey(n) }
             }
@@ -179,7 +179,7 @@ MainActor.assumeIsolated {
     let args = CommandLine.arguments
     if args.count >= 3, args[1] == "--render" {  // offscreen picture of the panel, for checks
         let m = Model()
-        m.active = "Code"; m.brightness = 10; m.contrast = 70; m.connected = true; m.monitorName = "LG ULTRAFINE"
+        m.active = "Code"; m.brightness = 10; m.contrast = 70; m.connected = true; m.monitorName = "Example monitor"
         if args.contains("edited") { m.brightness = 24; m.red = .light; m.grey = true }
         let scheme: ColorScheme = args.contains("light") ? .light : .dark
         let r = ImageRenderer(content: Panel(m: m)

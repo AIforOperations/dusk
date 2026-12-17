@@ -37,7 +37,6 @@ final class Model: ObservableObject {
     private let queue = DispatchQueue(label: "dusk.monitor", qos: .userInitiated)
     private var pending: [Control: Int] = [:]
     private var sending = false
-    private var greyIsOurs = false
 
     init() {
         let d = UserDefaults.standard
@@ -76,6 +75,7 @@ final class Model: ObservableObject {
 
     /// Called once at launch: take over a red mode that redswitch set through colour profiles.
     func start() {
+        if Grey.isOurs { Grey.switchOff() }
         let level = RedEngine.current
         RedEngine.apply(.off)
         // The system needs a moment to load the normal profiles; only then read the base tables.
@@ -89,7 +89,7 @@ final class Model: ObservableObject {
     /// Colours return to normal when the app ends, so the saved state must say so.
     func stop() {
         RedEngine.save(.off)
-        if greyIsOurs { Grey.set(false) }
+        if Grey.isOurs { Grey.switchOff() }
     }
 
     /// After wake or when a screen was connected.
@@ -137,9 +137,8 @@ final class Model: ObservableObject {
     }
 
     func setGrey(_ on: Bool) {
-        Grey.set(on)
-        grey = on
-        greyIsOurs = on
+        if on { Grey.switchOn() } else { Grey.switchOff() }
+        grey = Grey.on
     }
 
     func choose(_ p: Preset) {
@@ -148,7 +147,8 @@ final class Model: ObservableObject {
         set(.brightness, p.brightness)
         set(.contrast, p.contrast)
         setRed(p.red)
-        setGrey(p.grey ?? false)
+        // A preset without grey ends only Dusk's own grey, not a filter the person set in macOS.
+        if p.grey == true { setGrey(true) } else if Grey.isOurs { setGrey(false) }
     }
 
     func setLogin(_ on: Bool) {

@@ -6,8 +6,9 @@ import IOKit
 enum Control: UInt8 { case brightness = 0x10, contrast = 0x12 }
 
 enum Monitor {
-    /// Highest raw value the monitor reports per control, usually 100. Used only on the app's queue.
-    nonisolated(unsafe) private static var top: [Control: Int] = [:]
+    /// Highest raw value per monitor and control, usually 100. Used only on the app's queue.
+    nonisolated(unsafe) private static var top: [String: Int] = [:]
+    private static func key(_ monitor: Int, _ c: Control) -> String { "\(monitor):\(c.rawValue)" }
 
     private static func services() -> [CFTypeRef] {
         var it: io_iterator_t = 0
@@ -29,7 +30,7 @@ enum Monitor {
         return IOAVServiceWriteI2C(s, 0x37, 0x51, &p, UInt32(p.count)) == KERN_SUCCESS
     }
 
-    private static func read(_ c: Control, from s: CFTypeRef) -> Int? {
+    private static func read(_ c: Control, from s: CFTypeRef, _ monitor: Int) -> Int? {
         for _ in 0..<4 {
             guard send([0x82, 0x01, c.rawValue], to: s) else { usleep(40_000); continue }
             usleep(50_000)
@@ -39,7 +40,7 @@ enum Monitor {
             if ok, r[2] == 0x02, r[3] == 0, r[4] == c.rawValue, r[0..<10].reduce(0x50, ^) == r[10] {
                 let max = Int(r[6]) << 8 | Int(r[7]), now = Int(r[8]) << 8 | Int(r[9])
                 guard max > 0 else { return nil }
-                top[c] = max
+                top[key(monitor, c)] = max
                 return min(100, (now * 100 + max / 2) / max)
             }
         }
@@ -48,17 +49,19 @@ enum Monitor {
 
     /// Value from the first monitor that answers, or nil when none does.
     static func get(_ c: Control) -> Int? {
-        for s in services() { if let v = read(c, from: s) { return v } }
+        if c == .brightness { top = [:] }  // the monitors can be different ones now
+        for (i, s) in services().enumerated() { if let v = read(c, from: s, i) { return v } }
         return nil
     }
 
     /// Sets every external monitor. The value is 0 to 100 and is scaled to the monitor's own range.
     @discardableResult
     static func set(_ c: Control, _ value: Int) -> Bool {
-        let v = Swift.max(0, Swift.min(100, value)) * (top[c] ?? 100) / 100
-        let high = UInt8(truncatingIfNeeded: v >> 8), low = UInt8(truncatingIfNeeded: v)
         var any = false
-        for s in services() {
+        for (i, s) in services().enumerated() {
+            if top[key(i, c)] == nil { _ = read(c, from: s, i) }
+            let v = Swift.max(0, Swift.min(100, value)) * (top[key(i, c)] ?? 100) / 100
+            let high = UInt8(truncatingIfNeeded: v >> 8), low = UInt8(truncatingIfNeeded: v)
             for _ in 0..<2 where send([0x84, 0x03, c.rawValue, high, low], to: s) { any = true; break }
             usleep(50_000)
         }

@@ -1,5 +1,5 @@
 // Grey mode: the macOS colour filter from System Settings > Accessibility > Display, on every screen.
-// The Ctrl+Option+G shortcut switches the same filter, so both always agree.
+// It is the same filter as in System Settings, so both always agree.
 // The calls are private, so they are looked up at run time: without them Dusk works, only grey does nothing.
 import Foundation
 
@@ -20,10 +20,32 @@ enum Grey {
 
     static var on: Bool { isEnabled?(colour) == true && type?(colour) == greyscale }
 
-    static func set(_ on: Bool) {
-        guard on != self.on, let enable, let setType, let applyNow else { return }
-        setType(colour, greyscale)
-        enable(colour, on)
+    /// The person's own filter, noted before Dusk changes it. It is saved, so it also survives a crash.
+    private static var own: [Int]? {
+        get { UserDefaults.standard.array(forKey: "ownFilter") as? [Int] }
+        set { UserDefaults.standard.set(newValue, forKey: "ownFilter") }
+    }
+
+    /// True while the grey on the screen was switched on by Dusk.
+    static var isOurs: Bool { own != nil && on }
+
+    static func switchOn() {
+        guard !on, let isEnabled, let type else { return }
+        own = [isEnabled(colour) ? 1 : 0, Int(type(colour))]
+        change(to: true, greyscale)
+    }
+
+    /// Puts the person's own filter back. At launch it repairs a grey that a crash left on.
+    static func switchOff() {
+        guard on else { own = nil; return }
+        if let own, own.count == 2 { change(to: own[0] == 1, Int32(own[1])) } else { change(to: false, greyscale) }
+        own = nil
+    }
+
+    private static func change(to enabled: Bool, _ newType: Int32) {
+        guard let enable, let setType, let applyNow else { return }
+        setType(colour, newType)
+        enable(colour, enabled)
         applyNow(8)
     }
 }

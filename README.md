@@ -1,9 +1,58 @@
 # Dusk
 
-Brightness, contrast, extra dimming and red mode for an external monitor on a Mac with an Apple chip.
+Control the brightness and contrast of your external monitor from your Mac. Four presets, shortcuts, red mode and grey mode. No more buttons under the screen.
 
-- `artifact/index.html`: the Claude artifact. In a browser it shows the product page, installed as an app it controls the monitor. No compiled code: the helper inside the page runs through `osascript`.
-- `src/`, `build.sh`, `icon/`: the native Mac app. `./build.sh` builds `~/Applications/Dusk.app` and the `redswitch` command in `~/.local/bin`.
-- `presets_backup.json`: the presets saved in the native app on 17 Dec 2026.
+## Install
 
-Brightness and contrast go over DDC/CI. Below 0 and in red mode, the display's gamma table is changed, which macOS resets when Dusk ends.
+You need a Mac with an Apple chip, macOS 15 or later, and Apple's free Command Line Tools (`xcode-select --install`).
+
+With Claude Code, ask:
+
+> Install Dusk on my Mac from https://github.com/AIforOperations/dusk
+
+Or by hand:
+
+```sh
+git clone https://github.com/AIforOperations/dusk.git
+cd dusk
+./build.sh
+open ~/Applications/Dusk.app
+```
+
+To remove it, quit Dusk and delete `~/Applications/Dusk.app`.
+
+## Use
+
+Open Dusk from Spotlight. It has no Dock or menu bar icon. Close the panel with Escape, the cross or a click outside. The shortcuts work until you click Quit.
+
+| Action | Keys |
+|---|---|
+| Code, Read, Video, Night | Ctrl + Option + 1 to 4 |
+| Brightness down, up | Ctrl + Option + minus, equals |
+
+To change a preset, choose it, move the sliders and click "Save to ...". Below 0, the monitor is at its lowest and Dusk dims the picture.
+
+## Change it
+
+Ask Claude, or edit the code and run `./build.sh` again.
+
+| What | Where |
+|---|---|
+| Shortcuts | `registerHotkeys` in `src/main.swift`, `hotkey` in `src/model.swift` |
+| First presets | `Preset.defaults` in `src/model.swift` |
+| Look | `src/views.swift` |
+| Red levels | `RedLevel` in `src/red_engine.swift` |
+| Monitor control (DDC/CI) | `src/monitor.swift` |
+| Grey mode | `src/grey.swift` |
+| Icon | `icon/draw.swift`, then delete `icon/dusk.icns` |
+
+## Good to know
+
+- The monitor must support DDC/CI, and it must be on in the monitor's menu. Most monitors have it. Some hubs and adapters block it.
+- Dusk runs only on your Mac. It sends nothing over the internet and asks for no permissions.
+- It uses private Apple functions for monitor control and grey mode. A macOS update can break them.
+- Tested on a MacBook Air M4 with an LG 27UP650K and macOS 27.
+
+`artifact/index.html` is the product page, a Claude artifact.
+
+MIT License. Prepared by [AIforOperations](https://aiforoperations.io).

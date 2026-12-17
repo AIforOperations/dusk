@@ -8,6 +8,7 @@ struct Preset: Codable, Equatable, Identifiable {
     var brightness: Int
     var contrast: Int
     var red: RedLevel
+    var grey: Bool?  // missing in presets saved before grey mode
 
     static let defaults = [
         Preset(id: "Code", symbol: "chevron.left.forwardslash.chevron.right", brightness: 10, contrast: 70, red: .off),
@@ -24,6 +25,7 @@ final class Model: ObservableObject {
     @Published var brightness = 0
     @Published var contrast = 0
     @Published var red: RedLevel = .off
+    @Published var grey = false
     @Published var connected = false
     @Published var monitorName = "No external monitor"
 
@@ -35,6 +37,7 @@ final class Model: ObservableObject {
     private let queue = DispatchQueue(label: "dusk.monitor", qos: .userInitiated)
     private var pending: [Control: Int] = [:]
     private var sending = false
+    private var greyIsOurs = false
 
     init() {
         let d = UserDefaults.standard
@@ -49,11 +52,12 @@ final class Model: ObservableObject {
     /// True when the sliders no longer match the chosen preset.
     var edited: Bool {
         guard connected, let p = activePreset else { return false }
-        return p.brightness != brightness || p.contrast != contrast || p.red != red
+        return p.brightness != brightness || p.contrast != contrast || p.red != red || (p.grey ?? false) != grey
     }
 
     /// Reads the real values. Runs at launch, when the panel opens and when a screen connects.
     func refresh() {
+        grey = Grey.on
         monitorName = NSScreen.screens.first {
             let n = $0.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? CGDirectDisplayID
             return n.map { CGDisplayIsBuiltin($0) == 0 } ?? false
@@ -83,7 +87,10 @@ final class Model: ObservableObject {
     }
 
     /// Colours return to normal when the app ends, so the saved state must say so.
-    func stop() { RedEngine.save(.off) }
+    func stop() {
+        RedEngine.save(.off)
+        if greyIsOurs { Grey.set(false) }
+    }
 
     /// After wake or when a screen was connected.
     func screensChanged() {
@@ -129,12 +136,19 @@ final class Model: ObservableObject {
         RedEngine.save(level)
     }
 
+    func setGrey(_ on: Bool) {
+        Grey.set(on)
+        grey = on
+        greyIsOurs = on
+    }
+
     func choose(_ p: Preset) {
         active = p.id
         UserDefaults.standard.set(p.id, forKey: "active")
         set(.brightness, p.brightness)
         set(.contrast, p.contrast)
         setRed(p.red)
+        setGrey(p.grey ?? false)
     }
 
     func setLogin(_ on: Bool) {
@@ -149,6 +163,7 @@ final class Model: ObservableObject {
         presets[i].brightness = brightness
         presets[i].contrast = contrast
         presets[i].red = red
+        presets[i].grey = grey
         UserDefaults.standard.set(try? JSONEncoder().encode(presets), forKey: "presets")
     }
 

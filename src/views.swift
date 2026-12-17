@@ -158,24 +158,36 @@ struct Panel: View {
             }
             .disabled(!m.connected).opacity(m.connected ? 1 : 0.35)
 
-            HStack(spacing: 4) {
-                ForEach(RedLevel.allCases, id: \.self) { l in
-                    Button { m.setRed(l) } label: {
-                        Text(l == .off ? "Red off" : l.rawValue.capitalized)
-                            .font(.system(size: 11, weight: .medium))
-                            .foregroundStyle(m.red != l ? Color.secondary : l == .off ? Color.primary : Color.white)
-                            .frame(maxWidth: .infinity).frame(height: 26)
-                            .background(Capsule().fill(m.red == l
-                                ? AnyShapeStyle(LinearGradient(colors: l == .off
-                                    ? [.primary.opacity(0.16), .primary.opacity(0.09)]
-                                    : [Color(red: 0.80, green: 0.25, blue: 0.27).opacity(0.75), Color(red: 0.55, green: 0.13, blue: 0.17).opacity(0.75)],
-                                    startPoint: .top, endPoint: .bottom))
-                                : AnyShapeStyle(Color.clear)))
-                            .contentShape(Capsule())
-                    }.buttonStyle(.plain)
+            HStack(spacing: 8) {
+                HStack(spacing: 2) {
+                    ForEach(RedLevel.allCases, id: \.self) { l in
+                        Button { m.setRed(l) } label: {
+                            Text(l == .off ? "Red off" : l.rawValue.capitalized)
+                                .font(.system(size: 11, weight: .medium)).fixedSize()
+                                .foregroundStyle(m.red != l ? Color.secondary : l == .off ? Color.primary : Color.white)
+                                .frame(maxWidth: .infinity).frame(height: 26)
+                                .background(Capsule().fill(m.red == l
+                                    ? AnyShapeStyle(LinearGradient(colors: l == .off
+                                        ? [.primary.opacity(0.16), .primary.opacity(0.09)]
+                                        : [Color(red: 0.80, green: 0.25, blue: 0.27).opacity(0.75), Color(red: 0.55, green: 0.13, blue: 0.17).opacity(0.75)],
+                                        startPoint: .top, endPoint: .bottom))
+                                    : AnyShapeStyle(Color.clear)))
+                                .contentShape(Capsule())
+                        }.buttonStyle(.plain)
+                    }
                 }
+                .padding(3).background(Capsule().fill(.primary.opacity(0.07)))
+                Button { m.setGrey(!m.grey) } label: {
+                    Text("Grey").font(.system(size: 11, weight: .medium))
+                        .foregroundStyle(m.grey ? Color.black.opacity(0.85) : Color.secondary)
+                        .frame(width: 48, height: 32)
+                        .background(Capsule().fill(m.grey
+                            ? AnyShapeStyle(LinearGradient(colors: [Color(white: 0.90), Color(white: 0.70)], startPoint: .top, endPoint: .bottom))
+                            : AnyShapeStyle(.primary.opacity(0.07))))
+                        .contentShape(Capsule())
+                }
+                .buttonStyle(.plain).accessibilityAddTraits(m.grey ? .isSelected : [])
             }
-            .padding(3).background(Capsule().fill(.primary.opacity(0.07)))
 
             HStack {
                 Toggle("Open at login", isOn: Binding(get: { m.atLogin }, set: { m.setLogin($0) }))

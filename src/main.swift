@@ -180,7 +180,7 @@ MainActor.assumeIsolated {
     if args.count >= 3, args[1] == "--render" {  // offscreen picture of the panel, for checks
         let m = Model()
         m.active = "Code"; m.brightness = 10; m.contrast = 70; m.connected = true; m.monitorName = "LG ULTRAFINE"
-        if args.contains("edited") { m.brightness = 24; m.red = .light }
+        if args.contains("edited") { m.brightness = 24; m.red = .light; m.grey = true }
         let scheme: ColorScheme = args.contains("light") ? .light : .dark
         let r = ImageRenderer(content: Panel(m: m)
             .background(scheme == .dark ? Color(white: 0.13) : Color(white: 0.96)).environment(\.colorScheme, scheme))

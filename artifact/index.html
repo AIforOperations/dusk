@@ -96,10 +96,8 @@ h1{font-size:clamp(34px,4.6vw,54px);line-height:1.05;letter-spacing:-.035em;font
 .cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:48px}
 h2{font-size:20px;letter-spacing:-.015em;font-weight:600;margin:0 0 14px}
 ol{margin:0;padding-left:20px;display:grid;gap:10px;color:var(--soft)}
-ol b,dl b{color:var(--ink);font-weight:600}
-dl{margin:0;display:grid;gap:0}
-dl div{display:flex;justify-content:space-between;gap:16px;padding:9px 0;border-bottom:1px solid var(--line)}
-dt{color:var(--soft)}dd{margin:0;text-align:right}
+ol b{color:var(--ink);font-weight:600}
+.plain{margin:0;color:var(--soft);max-width:48ch}
 .fine{color:var(--soft);font-size:13px;display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-between;border-top:1px solid var(--line);padding-top:18px}
 .fine p{margin:0;max-width:65ch}
 .fine a{color:var(--soft)}
@@ -132,18 +130,18 @@ dt{color:var(--soft)}dd{margin:0;text-align:right}
     <div>
       <canvas id="icon" width="256" height="256" role="img" aria-label="Dusk icon: a half sun on a dark horizon"></canvas>
       <h1>Control Monitor Brightness from your Mac</h1>
-      <p>No more buttons under the screen. <b class="word">Dusk</b> sets brightness and contrast, dims below the monitor’s own minimum, and adds red and grey modes for long hours. Try the panel: the picture behind it reacts.</p>
+      <p>No more buttons under the screen. <b class="word">Dusk</b> sets the brightness and contrast of your monitor in a click. Customizable preset modes and shortcuts.</p>
       <button class="go" id="install" hidden>Install as app</button>
     </div>
     <div><div class="screen"><div class="glass" id="glass"><div class="pic" id="pic"></div><div class="tone" id="tone"></div></div></div><div class="foot"></div></div>
   </div>
   <div class="cols">
     <div><h2>Get it on your Mac</h2>
-      <ol><li><b>Make your own copy</b> of this artifact in Claude.</li><li>Open your copy in the Claude desktop app and choose <b>Install as app</b>.</li><li>Open Dusk and <b>allow</b> it. Claude warns you that the app can run programs. Dusk needs this to talk to your monitor.</li></ol></div>
+      <ol><li><b>Make your own copy</b> of this artifact in Claude.</li><li>Click <b>Install as app</b>, and voilà.</li></ol></div>
     <div><h2>Shortcuts</h2>
-      <dl><div><dt>Code, Read, Video, Night</dt><dd><b>Option + Shift + 1 to 4</b></dd></div><div><dt>Brightness down, up</dt><dd><b>Option + Shift + minus, equals</b></dd></div><div><dt>Grey mode</dt><dd><b>Option + Shift + G</b></dd></div><div><dt>Show Dusk</dt><dd><b>Option + Shift + D</b></dd></div></dl><p style="color:var(--soft);margin:12px 0 0">Change any of them with the keyboard button in the panel.</p></div>
+      <p class="plain">Every preset has its own shortcut, and you can customize them all. Use the keyboard button in the panel to change one.</p></div>
   </div>
-  <div class="fine"><p>For Macs with an Apple chip and monitors with DDC/CI, which most have. Below 0, Dusk dims the picture itself. It sends nothing over the internet. To change it, ask Claude in your copy.</p><p>Prepared by <a href="https://aiforoperations.io">AIforOperations</a></p></div>
+  <div class="fine"><p>Dusk runs locally on your Mac. To customize it, just ask Claude. Enjoy.</p><p>Prepared by <a href="https://aiforoperations.io">AIforOperations</a></p></div>
 </main>
 
 <!-- The helper runs on the Mac through osascript, only in the installed app. It reads one JSON command per line

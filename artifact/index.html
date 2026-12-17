@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Dusk monitor control</title>
+<title>Dusk</title>
 <meta name="claude:search" content="A small Mac app that controls an external monitor: brightness, contrast, extra dimming below the monitor's minimum, and a red mode for late hours. It has four work modes (Code, Read, Video, Night) and global shortcuts. Dark graphite panel with an orange to rose gradient. Also known as a monitor dimmer, DDC brightness app or blue light filter.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <script type="application/json" id="claude-artifacts-manifest">{"permissions": ["full-access", "overlay", "shortcuts"]}</script>
@@ -71,7 +71,7 @@ button{border:0;background:none;padding:0;cursor:pointer}
 /* installed app */
 .app,.app body{background:transparent;overflow:hidden}
 .app .show{display:none}
-.app .panel{width:100%;min-height:100%;border-radius:0;align-content:start;-webkit-app-region:drag;app-region:drag}
+.app .panel{width:300px;zoom:var(--fit,1);min-height:calc(100vh/var(--fit,1));border-radius:0;align-content:start;-webkit-app-region:drag;app-region:drag}
 .app.framed .panel{padding-top:40px}
 .app .panel :is(button,.bar,.red){-webkit-app-region:no-drag;app-region:no-drag}
 
@@ -429,11 +429,15 @@ draw();
 
 /* ---------- installed app ---------- */
 const DIR = '~/Library/Application Support/Dusk', FILE = DIR + '/settings.json';
-const say = text => { $('note').hidden = !text; $('note').textContent = text || ''; };
+let grow = null;  // set when the window is ours: makes room for the message under the panel
+const say = text => { $('note').hidden = !text; $('note').textContent = text || ''; grow?.(); };
 
 async function start(desktop) {
   root.classList.add('app', 'framed');
   document.body.prepend($('panel'));
+  // The window can inherit Claude's text zoom: scale the panel so its 300 px always fill the width.
+  const fit = () => root.style.setProperty('--fit', innerWidth / 300);
+  fit(); addEventListener('resize', fit);
   desktop.app.dock.setIcon(iconUrl).catch(() => {});
   const size = { width: 300, resizable: false, maximizable: false, fullscreenable: false, vibrancy: 'hud', visualEffectState: 'active' };
   const perms = await desktop.permissions.state();
@@ -463,6 +467,11 @@ async function start(desktop) {
   if (set?.reloading) return;
   root.classList.toggle('framed', set?.applied !== 'now');
   desktop.window.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true }).catch(() => {});
+  let tall = 266;
+  grow = () => {
+    const n = $('note').hidden ? 0 : Math.ceil($('note').getBoundingClientRect().height * 300 / innerWidth) + 14;
+    if (266 + n !== tall) { tall = 266 + n; desktop.window.place({ pin: 'top_left', width: 300, height: tall }).catch(() => {}); }
+  };
   $('close').hidden = false;
   $('close').onclick = () => desktop.window.hide();
   addEventListener('keydown', e => { if (e.key === 'Escape') desktop.window.hide(); });

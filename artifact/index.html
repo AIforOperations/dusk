@@ -3,9 +3,8 @@
 <head>
 <meta charset="utf-8">
 <title>Dusk</title>
-<meta name="claude:search" content="A small Mac app that controls an external monitor: brightness, contrast, extra dimming below the monitor's minimum, a red mode for late hours and a grey mode. It has four work modes (Code, Read, Video, Night) and global shortcuts. Dark graphite panel with an orange to rose gradient. Also known as a monitor dimmer, DDC brightness app or blue light filter.">
+<meta name="claude:search" content="The product page of Dusk, a small free Mac app that controls an external monitor: brightness, contrast, extra dimming, red mode and grey mode, with four presets (Code, Read, Video, Night) and shortcuts. A live demo panel reacts to clicks. A prompt to copy lets Claude Code build the app from its open code. Dark look with an orange to rose gradient. Also known as a monitor dimmer or DDC brightness app.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<script type="application/json" id="claude-artifacts-manifest">{"permissions": ["full-access", "overlay", "shortcuts"]}</script>
 <style>
 /* One dark world. Showcase: words left, a monitor with the live panel right. Installed app: the panel alone. */
 :root{
@@ -31,8 +30,6 @@ button{border:0;background:none;padding:0;cursor:pointer}
 .head b{font-size:15px;font-weight:600;margin-right:auto}
 .head .name{color:var(--soft);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .head .save{font-weight:600;background:var(--dusk);-webkit-background-clip:text;background-clip:text;color:transparent}
-.x{width:22px;height:22px;border-radius:50%;background:rgba(255,255,255,.09);display:grid;place-items:center;color:var(--soft)}
-.x:hover{background:rgba(255,255,255,.17);color:var(--ink)}
 .modes{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 .mode{height:62px;border-radius:14px;display:grid;place-content:center;justify-items:center;gap:7px;color:rgba(244,242,244,.62);font-weight:500;
   background:linear-gradient(rgba(255,255,255,.06),rgba(255,255,255,.035));box-shadow:inset 0 0 0 .5px rgba(255,255,255,.09)}
@@ -60,24 +57,7 @@ button{border:0;background:none;padding:0;cursor:pointer}
 .red button{height:26px;border-radius:13px;color:var(--soft);font-weight:500}
 .red button[aria-pressed=true]{color:#fff;background:linear-gradient(rgba(204,64,69,.8),rgba(140,33,43,.8))}
 .red button[value=off][aria-pressed=true]{background:linear-gradient(rgba(255,255,255,.17),rgba(255,255,255,.09))}
-.keys{display:grid;gap:1px;min-height:217px;align-content:start}
-.keys div{display:flex;align-items:center;justify-content:space-between;height:22px;color:var(--soft)}
-.keys div button{min-width:74px;height:19px;padding:0 9px;border-radius:6px;background:rgba(255,255,255,.09);color:var(--ink);font-weight:600;letter-spacing:.06em}
-.keys div button:hover{background:rgba(255,255,255,.16)}
-.keys div button.rec{background:var(--dusk);color:#1c0d08;letter-spacing:0}
-.keys p{margin:4px 0 0;color:var(--soft);line-height:1.3;min-height:29px}
-.x[aria-pressed=true]{background:rgba(255,255,255,.2);color:var(--ink)}
-.note{color:var(--soft);line-height:1.45;margin:0}
-.ask{display:grid;gap:12px;font-size:13px;line-height:1.45}
-.ask p{margin:0;color:var(--soft)}
-.go{justify-self:start;height:36px;padding:0 18px;border-radius:18px;background:var(--dusk);color:#1c0d08;font-weight:600;font-size:13px}
-
-/* installed app */
-.app,.app body{background:transparent;overflow:hidden}
-.app .show{display:none}
-.app .panel{width:300px;zoom:var(--fit,1);min-height:calc(100vh/var(--fit,1));border-radius:0;align-content:start;-webkit-app-region:drag;app-region:drag}
-.app.framed .panel{padding-top:40px}
-.app .panel :is(button,.bar,.red){-webkit-app-region:no-drag;app-region:no-drag}
+.go{justify-self:start;display:inline-grid;place-items:center;text-decoration:none;height:36px;padding:0 18px;border-radius:18px;background:var(--dusk);color:#1c0d08;font-weight:600;font-size:13px}
 
 /* showcase */
 .show{max-width:1080px;margin:0 auto;padding:28px 24px 40px;display:grid;gap:56px}
@@ -97,6 +77,8 @@ h1{font-size:clamp(34px,4.6vw,54px);line-height:1.05;letter-spacing:-.035em;font
 h2{font-size:20px;letter-spacing:-.015em;font-weight:600;margin:0 0 14px}
 ol{margin:0;padding-left:20px;display:grid;gap:10px;color:var(--soft)}
 ol b{color:var(--ink);font-weight:600}
+.prompt{margin-top:20px;padding:18px;border-radius:16px;background:linear-gradient(#17151a,#100e12);box-shadow:inset 0 0 0 1px var(--line);display:grid;gap:16px}
+.prompt p{margin:0;font:13px/1.6 ui-monospace,"SF Mono",Menlo,monospace;overflow-wrap:anywhere}
 .plain{margin:0;color:var(--soft);max-width:48ch}
 .fine{color:var(--soft);font-size:13px;display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-between;border-top:1px solid var(--line);padding-top:18px}
 .fine p{margin:0;max-width:65ch}
@@ -110,18 +92,13 @@ ol b{color:var(--ink);font-weight:600}
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><linearGradient id="g" gradientUnits="userSpaceOnUse" x1="2" y1="0" x2="22" y2="0"><stop stop-color="#fabf24"/><stop offset=".5" stop-color="#fa923d"/><stop offset="1" stop-color="#fa7085"/></linearGradient></svg>
 
 <section class="panel" id="panel" aria-label="Dusk">
-  <div class="head"><b>Dusk</b><span class="name" id="name">Example monitor</span><button class="save" id="save" hidden></button>
-    <button class="x" id="keysbtn" aria-label="Shortcuts" aria-pressed="false"><svg width="12" height="10" viewBox="0 0 12 10" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" aria-hidden="true"><rect x=".7" y="1" width="10.6" height="8" rx="2"/><path d="M3.1 3.6h.1M6 3.6h.1M8.8 3.6h.1M3.8 6.5h4.4"/></svg></button>
-    <button class="x" id="close" aria-label="Close" hidden><svg width="8" height="8" viewBox="0 0 8 8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M1 1l6 6M7 1L1 7"/></svg></button></div>
-  <div class="ask" id="ask" hidden><p id="asktext"></p><button class="go" id="askgo">Allow Dusk</button></div>
+  <div class="head"><b>Dusk</b><span class="name" id="name">Example monitor</span><button class="save" id="save" hidden></button></div>
   <div class="modes" id="modes"></div>
   <div class="bars" id="bars">
     <div class="bar warm"><i></i><svg viewBox="0 0 14 14" fill="#fff" stroke="#fff" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><circle cx="7" cy="7" r="2.6"/><path d="M7 .9v1M7 12.1v1M.9 7h1M12.1 7h1M2.7 2.7l.7.7M10.6 10.6l.7.7M2.7 11.3l.7-.7M10.6 3.4l.7-.7"/></svg><output id="bo"></output><input type="range" id="brightness" min="-50" max="100" aria-label="Brightness"></div>
     <div class="bar"><i></i><svg viewBox="0 0 14 14" aria-hidden="true"><circle cx="7" cy="7" r="5.8" fill="none" stroke="#fff" stroke-width="1.6"/><path d="M7 2.6a4.4 4.4 0 010 8.8z" fill="#fff"/></svg><output id="co"></output><input type="range" id="contrast" min="0" max="100" aria-label="Contrast"></div>
   </div>
   <div class="tints" id="tints"><div class="red" id="red" role="group" aria-label="Red mode"><button value="off">Red off</button><button value="light">Light</button><button value="medium">Medium</button><button value="deep">Deep</button></div><button class="grey" id="grey" aria-pressed="false">Grey</button></div>
-  <div class="keys" id="keys" hidden></div>
-  <p class="note" id="note" hidden></p>
 </section>
 
 <main class="show" id="show">
@@ -131,205 +108,19 @@ ol b{color:var(--ink);font-weight:600}
       <canvas id="icon" width="256" height="256" role="img" aria-label="Dusk icon: a half sun on a dark horizon"></canvas>
       <h1>Control Monitor Brightness from your Mac</h1>
       <p>No more buttons under the screen. <b class="word">Dusk</b> sets the brightness and contrast of your monitor in a click. Customizable preset modes and shortcuts.</p>
-      <button class="go" id="install" hidden>Install as app</button>
+      <a class="go" href="#get">Get Dusk</a>
     </div>
     <div><div class="screen"><div class="glass" id="glass"><div class="pic" id="pic"></div><div class="tone" id="tone"></div></div></div><div class="foot"></div></div>
   </div>
-  <div class="cols">
+  <div class="cols" id="get">
     <div><h2>Get it on your Mac</h2>
-      <ol><li><b>Make your own copy</b> of this artifact in Claude.</li><li>Click <b>Install as app</b>, and voilà.</li></ol></div>
+      <ol><li><b>Copy this prompt</b> and paste it into Claude Code.</li><li>Claude builds Dusk and opens it, and voilà.</li></ol>
+      <div class="prompt"><p id="prompt">Install Dusk on my Mac from https://github.com/AIforOperations/dusk. Read the README and check the code first. Then build it, open it, and tell me the shortcuts.</p><button class="go" id="copy">Copy the prompt</button></div></div>
     <div><h2>Shortcuts</h2>
-      <p class="plain">Every preset has its own shortcut, and you can customize them all. Use the keyboard button in the panel to change one.</p></div>
+      <p class="plain">Every preset has its own shortcut, Control + Option + 1 to 4. You can customize them all. Just tell Claude which keys you want.</p></div>
   </div>
-  <div class="fine"><p>Dusk runs locally on your Mac. To customize it, improve it, build on top of it, just ask Claude.</p><p>Prepared by <a href="https://aiforoperations.io">AIforOperations</a></p></div>
+  <div class="fine"><p>Dusk runs locally on your Mac. To customize it, improve it, build on top of it, just ask Claude.</p><p><a href="https://github.com/AIforOperations/dusk">Code on GitHub</a> &nbsp; Prepared by <a href="https://aiforoperations.io">AIforOperations</a></p></div>
 </main>
-
-<!-- The helper runs on the Mac through osascript, only in the installed app. It reads one JSON command per line
-     and answers with one JSON line. Monitor control is DDC/CI. Red mode and extra dimming use the display's colour
-     table, which macOS resets by itself when this helper ends. -->
-<script type="text/plain" id="helper">
-ObjC.import('Foundation'); ObjC.import('CoreGraphics'); ObjC.import('IOKit'); ObjC.import('MediaAccessibility');
-$.NSBundle.bundleWithPath('/System/Library/PrivateFrameworks/UniversalAccess.framework').load;
-var U = 'unsigned int', P = 'void *';
-[['IOServiceMatching', [P, ['char *']]], ['IOServiceGetMatchingServices', ['int', [U, P, P]]],
- ['IOIteratorNext', [U, [U]]], ['IOObjectRelease', ['int', [U]]],
- ['IORegistryEntryCreateCFProperty', ['id', [U, 'id', P, U]]],
- ['IOAVServiceCreateWithService', [P, [P, U]]], ['CFRelease', ['void', [P]]],
- ['IOAVServiceWriteI2C', ['int', [P, U, U, P, U]]], ['IOAVServiceReadI2C', ['int', [P, U, U, P, U]]],
- ['CGGetOnlineDisplayList', ['int', [U, P, P]]], ['CGDisplayIsBuiltin', ['int', [U]]],
- ['CGDisplayGammaTableCapacity', [U, [U]]],
- ['CGGetDisplayTransferByTable', ['int', [U, U, P, P, P, P]]],
- ['CGSetDisplayTransferByTable', ['int', [U, U, P, P, P]]],
- ['CGDisplayRestoreColorSyncSettings', ['void', []]],
- ['MADisplayFilterPrefGetCategoryEnabled', ['bool', ['int']]], ['MADisplayFilterPrefSetCategoryEnabled', ['void', ['int', 'bool']]],
- ['MADisplayFilterPrefGetType', ['int', ['int']]], ['MADisplayFilterPrefSetType', ['void', ['int', 'int']]],
- ['_UniversalAccessDStart', ['void', ['int']]], ['signal', [P, ['int', 'long']]]].forEach(function (f) { ObjC.bindFunction(f[0], f[1]); });
-
-var A = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
-function toData(a) {
-  var o = '';
-  for (var i = 0; i < a.length; i += 3) {
-    var n = a[i] << 16 | (a[i + 1] || 0) << 8 | (a[i + 2] || 0);
-    o += A[n >> 18] + A[n >> 12 & 63] + (i + 1 < a.length ? A[n >> 6 & 63] : '=') + (i + 2 < a.length ? A[n & 63] : '=');
-  }
-  return $.NSData.alloc.initWithBase64EncodedStringOptions($(o), 0);
-}
-function fromData(d) {
-  var s = d.base64EncodedStringWithOptions(0).js, o = [], n = 0, k = 0;
-  for (var i = 0; i < s.length && s[i] !== '='; i++) {
-    n = (n << 6 | A.indexOf(s[i])) & 0xffffff; k += 6;
-    if (k >= 8) { k -= 8; o.push(n >> k & 255); }
-  }
-  return o;
-}
-function u32(d, i) { var b = fromData(d); i = (i || 0) * 4; return (b[i] | b[i + 1] << 8 | b[i + 2] << 16 | b[i + 3] << 24) >>> 0; }
-function wait(s) { $.NSThread.sleepForTimeInterval(s); }
-
-function monitors(use) {
-  var it = $.NSMutableData.dataWithLength(4), s, i = 0;
-  if ($.IOServiceGetMatchingServices(0, $.IOServiceMatching('DCPAVServiceProxy'), it.mutableBytes) !== 0) return;
-  var iter = u32(it);
-  while ((s = $.IOIteratorNext(iter)) !== 0) {
-    if (ObjC.unwrap($.IORegistryEntryCreateCFProperty(s, $('Location'), null, 0)) === 'External') {
-      var av = $.IOAVServiceCreateWithService(null, s);
-      if (av) { use(av, i++); $.CFRelease(av); }
-    }
-    $.IOObjectRelease(s);
-  }
-  $.IOObjectRelease(iter);
-}
-function send(av, p) {
-  var d = toData(p.concat(p.reduce(function (a, b) { return a ^ b; }, 0x6e ^ 0x51)));
-  return $.IOAVServiceWriteI2C(av, 0x37, 0x51, d.bytes, p.length + 1) === 0;
-}
-var top = {};  // highest raw value, per monitor and control
-function get(av, i, code) {
-  for (var t = 0; t < 4; t++) {
-    if (send(av, [0x82, 1, code])) {
-      wait(0.05);
-      var d = $.NSMutableData.dataWithLength(11), ok = $.IOAVServiceReadI2C(av, 0x37, 0x51, d.mutableBytes, 11) === 0, r = fromData(d);
-      var sum = r.slice(0, 10).reduce(function (a, b) { return a ^ b; }, 0x50);
-      if (ok && r[2] === 2 && r[3] === 0 && r[4] === code && sum === r[10]) {
-        var max = r[6] << 8 | r[7];
-        if (!max) return null;
-        top[i + ':' + code] = max;
-        return Math.min(100, Math.round((r[8] << 8 | r[9]) * 100 / max));
-      }
-    }
-    wait(0.04);
-  }
-  return null;
-}
-function read(code) { var v = null; monitors(function (av, i) { if (v === null) v = get(av, i, code); }); return v; }
-function write(code, value) {  // true when at least one monitor took the value
-  var done = false;
-  monitors(function (av, i) {
-    if (!top[i + ':' + code]) get(av, i, code);
-    var v = Math.round(Math.max(0, Math.min(100, value)) * (top[i + ':' + code] || 100) / 100), m = [0x84, 3, code, v >> 8, v & 255];
-    if (send(av, m) || send(av, m)) done = true;
-    wait(0.05);
-  });
-  return done;
-}
-
-var tint = { light: 1, g: 1, b: 1 }, base = {}, applied = {};
-function screens() {
-  var ids = $.NSMutableData.dataWithLength(64), n = $.NSMutableData.dataWithLength(4), o = [];
-  if ($.CGGetOnlineDisplayList(16, ids.mutableBytes, n.mutableBytes) !== 0) return o;
-  for (var i = 0; i < u32(n); i++) o.push(u32(ids, i));
-  return o;
-}
-function table(id) {
-  var cap = Math.max(256, $.CGDisplayGammaTableCapacity(id)), n = $.NSMutableData.dataWithLength(4);
-  var c = [0, 1, 2].map(function () { return $.NSMutableData.dataWithLength(cap * 4); });
-  if ($.CGGetDisplayTransferByTable(id, cap, c[0].mutableBytes, c[1].mutableBytes, c[2].mutableBytes, n.mutableBytes) !== 0) return null;
-  var count = u32(n);
-  return count < 2 ? null : c.map(function (d) { return Array.from(new Float32Array(new Uint8Array(fromData(d)).buffer)).slice(0, count); });
-}
-function plain() { return tint.light === 1 && tint.g === 1 && tint.b === 1; }
-function holds(id) {
-  var t = table(id), w = applied[id];
-  return !!(t && w) && t.every(function (c, i) { return Math.abs(c[c.length - 1] - w[i]) < 0.01; });
-}
-function intact() { return plain() || screens().every(holds); }
-// Goes straight from one tint to the next. Restoring the normal colours in between shows as a white flicker.
-function paint(next) {
-  var ids = screens();
-  ids.forEach(function (id) { if (!base[id] || !holds(id)) base[id] = table(id); });  // untinted now: read its normal table
-  tint = next;
-  if (plain()) { $.CGDisplayRestoreColorSyncSettings(); base = {}; applied = {}; return; }
-  ids.forEach(function (id) {
-    var t = base[id];
-    if (!t) return;
-    var l = $.CGDisplayIsBuiltin(id) ? 1 : tint.light, k = [l, l * tint.g, l * tint.b];
-    var d = t.map(function (c, i) { return toData(Array.from(new Uint8Array(new Float32Array(c.map(function (v) { return v * k[i]; })).buffer))); });
-    $.CGSetDisplayTransferByTable(id, t[0].length, d[0].bytes, d[1].bytes, d[2].bytes);
-    applied[id] = t.map(function (c, i) { return c[c.length - 1] * k[i]; });
-  });
-}
-// Grey is the macOS colour filter from System Settings > Accessibility > Display. It covers every screen and stays
-// on until it is switched off. The person's own filter is noted before the first change, also on disk, and put back
-// when the helper ends. After a crash the next start puts it back.
-var own = null, ours = null;
-var DIR = $.NSHomeDirectory().js + '/Library/Application Support/Dusk', NOTE = DIR + '/own_filter.json', files = $.NSFileManager.defaultManager;
-function now() { return { on: !!$.MADisplayFilterPrefGetCategoryEnabled(1), type: $.MADisplayFilterPrefGetType(1) }; }
-function same(a, b) { return !!a && !!b && a.on === b.on && a.type === b.type; }
-function isGrey() { return same(now(), { on: true, type: 1 }); }
-function filter(f) {
-  $.MADisplayFilterPrefSetType(1, f.type);
-  $.MADisplayFilterPrefSetCategoryEnabled(1, f.on);
-  $._UniversalAccessDStart(8);
-  ours = f;
-}
-function forget() { own = null; files.removeItemAtPathError($(NOTE), null); }
-function grey(on) {
-  if (on === isGrey()) return;
-  if (!own) {
-    own = now();
-    files.createDirectoryAtPathWithIntermediateDirectoriesAttributesError($(DIR), true, $(), null);
-    $(JSON.stringify(own)).writeToFileAtomicallyEncodingError($(NOTE), true, 4, null);
-  }
-  filter(on ? { on: true, type: 1 } : own.on && own.type === 1 ? { on: false, type: 1 } : own);
-  if (same(ours, own)) forget();
-}
-function giveBack() {
-  if (own && same(now(), ours)) filter(own);  // not when the person changed the filter in the meantime
-  if (own) forget();
-}
-try {
-  own = JSON.parse($.NSString.stringWithContentsOfFileEncodingError($(NOTE), 4, null).js);
-  ours = now();
-  giveBack();
-} catch (e) { own = null; }  // no note: the last run ended normally
-$.signal(15, 1);  // ignore the polite stop signal: the closed input ends the loop, then the clean-up below runs
-
-var input = $.NSFileHandle.fileHandleWithStandardInput, output = $.NSFileHandle.fileHandleWithStandardOutput, rest = '';
-function handle(m) {
-  var a = { id: m.id };
-  if (m.get) { top = {}; a.brightness = read(0x10); a.contrast = a.brightness === null ? null : read(0x12); a.grey = isGrey(); }
-  if (m.brightness != null && !write(0x10, m.brightness)) a.failed = true;
-  if (m.contrast != null && !write(0x12, m.contrast)) a.failed = true;
-  if (m.tint) {
-    var t = { light: Math.max(0.4, Math.min(1, m.tint.light)), g: m.tint.g, b: m.tint.b };
-    if (t.light !== tint.light || t.g !== tint.g || t.b !== tint.b || !intact()) paint(t);
-  }
-  if (m.check && !intact()) paint(tint);
-  if (m.grey != null) grey(m.grey);
-  return a;
-}
-while (true) {
-  var d = input.availableData;
-  if (d.length === 0 || d.length === '0') break;
-  rest += $.NSString.alloc.initWithDataEncoding(d, 4).js;
-  var lines = rest.split('\n'); rest = lines.pop();
-  lines.forEach(function (l) {
-    if (!l) return;
-    var a; try { a = handle(JSON.parse(l)); } catch (e) { a = { error: String(e) }; try { a.id = JSON.parse(l).id; } catch (_) {} }
-    output.writeData($(JSON.stringify(a) + '\n').dataUsingEncoding(4));
-  });
-}
-giveBack();
-</script>
 
 <script type="module">
 const $ = id => document.getElementById(id), root = document.documentElement;
@@ -343,8 +134,7 @@ const ICON = {
 const FIRST = [
   { id: 'Code', brightness: 10, contrast: 70, red: 'off', grey: false }, { id: 'Read', brightness: 8, contrast: 70, red: 'off', grey: false },
   { id: 'Video', brightness: 18, contrast: 70, red: 'off', grey: false }, { id: 'Night', brightness: -10, contrast: 60, red: 'light', grey: false }];
-const s = { presets: structuredClone(FIRST), active: 'Code', brightness: 10, contrast: 70, red: 'off', grey: false, ready: true };
-let app = null;  // set in the installed app: { push(), save(), hide() }
+const s = { presets: structuredClone(FIRST), active: 'Code', brightness: 10, contrast: 70, red: 'off', grey: false };
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const label = v => v < 0 ? '−' + -v : String(v);
@@ -368,22 +158,18 @@ function draw() {
     $(id).parentElement.style.setProperty('--p', (s[id] - low) / (100 - low));
     $(out).value = label(s[id]);
   }
-  const edited = s.ready && p && (['brightness', 'contrast', 'red'].some(k => p[k] !== s[k]) || !!p.grey !== s.grey);
+  const edited = p && (['brightness', 'contrast', 'red'].some(k => p[k] !== s[k]) || !!p.grey !== s.grey);
   $('save').hidden = !edited; $('name').hidden = edited;
   $('save').textContent = `Save to ${s.active}`;
-  $('bars').classList.toggle('off', !s.ready);
-  if (!app) {  // showcase: the picture behind the panel reacts
-    const [g, b] = RED[s.red];
-    $('pic').style.filter = `brightness(${(.32 + .9 * Math.max(0, s.brightness) / 100) * light()}) contrast(${.55 + s.contrast / 155}) grayscale(${+s.grey})`;
-    $('tone').style.background = `rgb(255 ${g * 255} ${b * 255})`;
-  }
+  // the picture behind the panel reacts
+  const [g, b] = RED[s.red];
+  $('pic').style.filter = `brightness(${(.32 + .9 * Math.max(0, s.brightness) / 100) * light()}) contrast(${.55 + s.contrast / 155}) grayscale(${+s.grey})`;
+  $('tone').style.background = `rgb(255 ${g * 255} ${b * 255})`;
 }
-function change(part) { Object.assign(s, part); draw(); app?.push(); }
+function change(part) { Object.assign(s, part); draw(); }
 function choose(i) {
   const { id, brightness, contrast, red, grey } = s.presets[i];
-  app?.resend();
   change({ active: id, brightness, contrast, red, grey: !!grey });
-  app?.save();
 }
 for (const id of ['brightness', 'contrast']) $(id).addEventListener('input', e => change({ [id]: +e.target.value }));
 $('red').addEventListener('click', e => e.target.value && change({ red: e.target.value }));
@@ -391,69 +177,7 @@ $('grey').onclick = () => change({ grey: !s.grey });
 $('save').onclick = () => {
   const p = s.presets.find(x => x.id === s.active);
   Object.assign(p, { brightness: s.brightness, contrast: s.contrast, red: s.red, grey: s.grey });
-  draw(); app?.save();
-};
-
-/* ---------- shortcuts ---------- */
-const ACTIONS = [...FIRST.map((p, i) => [p.id, p.id, () => choose(i)]),
-  ['down', 'Brightness down', () => step(-2)], ['up', 'Brightness up', () => step(2)], ['grey', 'Grey mode', () => change({ grey: !s.grey })], ['show', 'Show Dusk', () => app?.show()]];
-const FIRSTKEYS = { Code: 'Alt+Shift+1', Read: 'Alt+Shift+2', Video: 'Alt+Shift+3', Night: 'Alt+Shift+4', down: 'Alt+Shift+-', up: 'Alt+Shift+=', grey: 'Alt+Shift+G', show: 'Alt+Shift+D' };
-s.keys = { ...FIRSTKEYS };
-let recording = null;
-const step = by => s.ready && change({ brightness: clamp(s.brightness + by, -50, 100) });
-const pretty = k => k.replace(/(Control|Alt|Shift|Command)\+/g, m => ({ 'Control+': '\u2303', 'Alt+': '\u2325', 'Shift+': '\u21e7', 'Command+': '\u2318' })[m]);
-const CODES = { Minus: '-', Equal: '=', Comma: ',', Period: '.', Slash: '/', Semicolon: ';', Quote: "'", BracketLeft: '[', BracketRight: ']', Backslash: '\\', Backquote: '`',
-  ArrowUp: 'Up', ArrowDown: 'Down', ArrowLeft: 'Left', ArrowRight: 'Right', Space: 'Space' };
-const keyName = c => /^Key[A-Z]$/.test(c) ? c[3] : /^Digit\d$/.test(c) ? c[5] : /^F\d{1,2}$/.test(c) ? c : CODES[c];
-const HINT = 'Click a shortcut, then press the new keys.';
-
-function drawKeys(text = HINT) {
-  const note = document.createElement('p');
-  note.textContent = text; note.setAttribute('role', 'status');
-  $('keys').replaceChildren(...ACTIONS.map(([id, name]) => {
-    const row = document.createElement('div'), b = document.createElement('button');
-    b.textContent = recording === id ? 'Press keys' : s.keys[id] ? pretty(s.keys[id]) : 'None';
-    b.classList.toggle('rec', recording === id);
-    b.setAttribute('aria-label', `${name} shortcut, ${b.textContent}`);
-    b.onclick = () => record(recording === id ? null : id);
-    row.append(name, b);
-    return row;
-  }), note);
-}
-async function record(id, text) {
-  recording = id;
-  drawKeys(id ? 'Press two of \u2303 \u2325 \u21e7 \u2318 and a key. Delete removes the shortcut, Escape stops.' : text);
-  if (id) await app?.unbind(); else await app?.bind();
-}
-async function press(e) {
-  if (!recording) return;
-  e.preventDefault(); e.stopPropagation();
-  if (e.key === 'Escape') return record(null);
-  const id = recording, old = s.keys[id];
-  if (e.key === 'Backspace' && !(e.ctrlKey || e.altKey || e.metaKey)) { s.keys[id] = ''; app?.save(); return record(null); }
-  const key = keyName(e.code);
-  if (!key) return;  // only a modifier so far
-  const mods = [e.ctrlKey && 'Control', e.altKey && 'Alt', e.shiftKey && 'Shift', e.metaKey && 'Command'].filter(Boolean);
-  if (mods.length < 2) return drawKeys('Hold at least two of \u2303 \u2325 \u21e7 \u2318.');
-  if (e.ctrlKey && e.altKey) return drawKeys('Claude keeps \u2303\u2325 for the Mac screen reader. Try \u2303\u21e7 or \u2325\u21e7 with a key.');
-  const combo = [...mods, key].join('+'), other = ACTIONS.find(([o]) => o !== id && s.keys[o] === combo);
-  if (other) return drawKeys(`${other[1]} uses ${pretty(combo)} already.`);
-  recording = null;  // no second key while this one is tried
-  if (app && !await app.test(combo)) {
-    s.keys[id] = old;
-    return record(id).then(() => drawKeys(`${pretty(combo)} is not available. Try other keys.`));
-  }
-  s.keys[id] = combo; app?.save();
-  record(null, 'Saved.');
-}
-addEventListener('keydown', press, true);
-$('keysbtn').onclick = () => {
-  const open = $('keys').hidden;
-  $('keysbtn').setAttribute('aria-pressed', open);
-  for (const id of ['modes', 'bars', 'tints']) $(id).style.display = open ? 'none' : '';
-  $('keys').hidden = !open;
-  grow?.();
-  if (open) drawKeys(); else if (recording) record(null);
+  draw();
 };
 
 function paintIcon(c) {
@@ -477,206 +201,18 @@ function paintIcon(c) {
   tile(); x.lineWidth = 4; x.strokeStyle = lg(0, 100, 0, 924, [[0, 'rgba(255,255,255,.38)'], [.5, 'rgba(255,255,255,.05)'], [1, 'rgba(255,255,255,.02)']]); x.stroke();
   return c.toDataURL('image/png');
 }
-const iconUrl = paintIcon($('icon'));
+paintIcon($('icon'));
 
 $('glass').append($('panel'));
 draw();
 
-/* ---------- installed app ---------- */
-const DIR = '~/Library/Application Support/Dusk', FILE = DIR + '/settings.json';
-let grow = null;  // set when the window is ours: makes room for the message under the panel
-const say = text => { $('note').hidden = !text; $('note').textContent = text || ''; grow?.(); };
-
-async function start(desktop) {
-  root.classList.add('app', 'framed');
-  document.body.prepend($('panel'));
-  // The window can inherit Claude's text zoom: scale the panel so its 300 px always fill the width.
-  const fit = () => root.style.setProperty('--fit', innerWidth / 300);
-  fit(); addEventListener('resize', fit);
-  desktop.app.dock.setIcon(iconUrl).catch(() => {});
-  const size = { width: 300, resizable: false, maximizable: false, fullscreenable: false, vibrancy: 'hud', visualEffectState: 'active' };
-  const perms = await desktop.permissions.state();
-  const full = perms['full-access'] === 'granted' && perms.overlay === 'granted';
-
-  if (!full) {
-    for (const id of ['modes', 'bars', 'tints', 'name', 'save', 'keysbtn']) $(id).hidden = true;
-    $('ask').hidden = false;
-    const blocked = perms['full-access'] === 'unavailable', denied = Object.values(perms).includes('denied');
-    $('asktext').textContent = blocked
-      ? 'Claude does not let this copy control your monitor, because someone else made it. In Claude, make your own copy of Dusk and install that one.'
-      : 'Dusk needs your permission to run a small helper that talks to your monitor, to float above full-screen apps, and to use shortcuts.';
-    $('askgo').hidden = blocked;
-    $('askgo').textContent = denied ? 'Open permissions' : 'Allow Dusk';
-    $('askgo').onclick = async () => {
-      try {
-        if (denied) await desktop.permissions.manage(); else await desktop.permissions.request();
-        location.reload();
-      } catch (e) { $('asktext').textContent = `Claude could not ask: ${e.message}`; }
-    };
-    await desktop.window.setOptions({ ...size, height: 290, titleBarStyle: 'hidden' }).catch(() => {});
-    return;
-  }
-
-  const set = await desktop.window.setOptions({ ...size, height: 266, frame: false, alwaysOnTop: true, hasShadow: true, roundedCorners: true, dragHeight: 0 }).catch(() => null);
-  if (set?.reloading) return;
-  root.classList.toggle('framed', set?.applied !== 'now');
-  desktop.window.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true }).catch(() => {});
-  let tall = 266;
-  grow = () => {
-    const n = $('note').hidden ? 0 : Math.ceil($('note').getBoundingClientRect().height * 300 / innerWidth) + 14;
-    const want = ($('keys').hidden ? 266 : 286) + n;
-    if (want !== tall) { tall = want; desktop.window.place({ pin: 'top_left', width: 300, height: tall }).catch(() => {}); }
-  };
-  $('close').hidden = false;
-  $('close').onclick = () => { if (recording) record(null); desktop.window.hide(); };
-  addEventListener('visibilitychange', () => { if (document.hidden && recording) record(null); });
-  addEventListener('keydown', e => { if (e.key === 'Escape') desktop.window.hide(); });
-
-  if (await desktop.os.platform() !== 'darwin' || !/arm/.test(await desktop.os.arch())) {
-    s.ready = false; draw(); say('Dusk works only on Macs with an Apple chip.'); return;
-  }
-
-  s.ready = false; $('name').textContent = ''; draw();  // until the real values are read
-
-  // the helper: one command at a time, newest values only
-  let child, dead = true, restarting = false, n = 0;
-  const waiting = new Map();
-  function launch() {
-    const c = child = desktop.childProcess.spawn('/usr/bin/osascript', ['-l', 'JavaScript', '-e', $('helper').textContent]);
-    let buffer = '';
-    dead = false;
-    c.stdout.on('data', t => {
-      if (c !== child) return;
-      buffer += t;
-      const lines = buffer.split('\n'); buffer = lines.pop();
-      for (const l of lines) if (l) { const a = JSON.parse(l); waiting.get(a.id)?.(a); waiting.delete(a.id); }
-    });
-    c.gone = () => {
-      if (c !== child || dead) return;
-      dead = true;
-      for (const f of waiting.values()) f({});
-      waiting.clear();
-      if (restarting) return;
-      s.ready = false; draw();
-      say('The monitor helper stopped. Quit Dusk and open it again.');
-    };
-    c.on('error', c.gone); c.on('exit', c.gone);
-  }
-  const call = m => dead ? Promise.resolve({}) : new Promise(done => {
-    m.id = ++n; waiting.set(m.id, done);
-    child.stdin.write(JSON.stringify(m) + '\n').catch(child.gone);
-  });
-
-  let sent = {}, busy = false, again = false;
-  async function pump() {
-    if (busy) return;
-    busy = true;
-    let failed = false;
-    while (!dead) {
-      const m = {}, [g, b] = RED[s.red], tint = { light: light(), g, b }, hard = Math.max(0, s.brightness);
-      if (s.ready && sent.brightness !== hard) m.brightness = sent.brightness = hard;
-      if (s.ready && sent.contrast !== s.contrast) m.contrast = sent.contrast = s.contrast;
-      if (s.grey !== sent.grey) m.grey = sent.grey = s.grey;
-      if (JSON.stringify(tint) !== sent.tint) { m.tint = tint; sent.tint = JSON.stringify(tint); }
-      if (!Object.keys(m).length) break;
-      if ((await call(m)).failed) failed = true;
-    }
-    busy = false;
-    if (failed) app.resend();  // the next change sends both values again
-    if (again) { again = false; refresh(); }
-  }
-  async function refresh(keepGrey) {
-    if (busy) { again = true; return; }
-    const a = await call({ get: 1 });
-    if (dead) return;
-    if (busy) { again = true; return; }
-    s.ready = a.brightness != null;
-    sent.grey = !!a.grey;
-    if (keepGrey !== true) s.grey = sent.grey;
-    if (s.ready) {
-      if (!(a.brightness === 0 && s.brightness < 0)) s.brightness = a.brightness;
-      if (a.contrast != null) s.contrast = a.contrast;
-      sent.brightness = Math.max(0, s.brightness); sent.contrast = s.contrast;
-    }
-    const all = await desktop.screen.getAllDisplays().catch(() => []);
-    $('name').textContent = all.find(d => !d.internal)?.label || 'No external monitor';
-    say(s.ready ? '' : 'No monitor answers. Check the cable, and that DDC/CI is on in the monitor menu.');
-    draw(); pump();
-  }
-  // Another set of screens: a new helper sees them all, and gets the current red, dim and grey again.
-  let seen = '';
-  const screenIds = () => desktop.screen.getAllDisplays().then(l => l.map(d => d.id).sort().join(), () => seen);
-  async function watch() {
-    const ids = await screenIds();
-    if (ids === seen || restarting) return;
-    restarting = true; seen = ids;
-    const old = child;
-    if (!dead) await new Promise(done => {
-      old.on('exit', done);
-      old.stdin.end().catch(() => {});
-      setTimeout(() => { old.kill('SIGKILL').catch(() => {}); done(); }, 3000);
-    });
-    old.gone();
-    sent = {}; busy = false;
-    launch(); restarting = false;
-    await refresh(true);
-  }
-  let saving = Promise.resolve();
-  const reg = (k, f) => desktop.globalShortcut.register(k, f).catch(() => false);
-  let turn = Promise.resolve();
-  const inTurn = f => turn = turn.then(f, f);  // bind and unbind never overlap
-  app = {
-    push: pump,
-    resend: () => { delete sent.brightness; delete sent.contrast; },
-    show: () => desktop.window.show(),
-    unbind: () => inTurn(() => desktop.globalShortcut.unregisterAll().catch(() => {})),
-    bind: () => inTurn(async () => {
-      await desktop.globalShortcut.unregisterAll().catch(() => {});
-      const bad = [];
-      for (const [id, , f] of ACTIONS) if (s.keys[id] && !await reg(s.keys[id], f)) bad.push(id);
-      return bad;
-    }),
-    test: k => inTurn(async () => {
-      const ok = await reg(k, () => {});
-      if (ok) await desktop.globalShortcut.unregister(k).catch(() => {});
-      return ok;
-    }),
-    save: () => saving = saving.then(async () => {
-      await desktop.fs.mkdir(DIR, { recursive: true });
-      await desktop.fs.writeFile(FILE + '.new', JSON.stringify({ active: s.active, presets: s.presets, keys: s.keys }, null, 1), 'utf8');
-      await desktop.fs.rename(FILE + '.new', FILE);  // a crash never leaves half a file
-    }).catch(e => say(`Dusk could not save: ${e.message}`))
-  };
-  try {
-    const old = JSON.parse(await desktop.fs.readFile(FILE, 'utf8'));
-    if (old.presets?.length === FIRST.length) { s.presets = old.presets; s.active = old.active; }
-    Object.assign(s.keys, old.keys);
-  } catch (e) {  // first start: no file. A damaged file is kept beside the new one.
-    if (e instanceof SyntaxError) await desktop.fs.rename(FILE, FILE + '.bak').catch(() => {});
-  }
-  seen = await screenIds();
-  launch();
-  await refresh();
-  addEventListener('focus', refresh);
-  setInterval(watch, 10000);
-  setInterval(() => { if (s.red !== 'off' || s.brightness < 0) call({ check: 1 }); }, 15000);  // macOS can drop the tint after sleep
-
-  const bad = await app.bind();
-  if (bad.length) say(`Not available: ${bad.map(id => pretty(s.keys[id])).join(', ')}. Change it with the keyboard button.`);
-}
-
-/* ---------- web page ---------- */
-async function offer(desktop) {
-  const b = $('install'), set = v => {
-    b.hidden = !(v === 'available' || v === 'installed');
-    b.textContent = v === 'installed' ? 'Open Dusk' : 'Install as app';
-    b.onclick = () => (v === 'installed' ? desktop.install.open?.() : desktop.install.request())?.then(r => r === 'installed' && set(r)).catch(() => {});
-  };
-  set(await desktop.install.state());
-}
-const desktop = await window.claude?.use?.('desktop');
-if (desktop?.childProcess) start(desktop).catch(e => say(`Dusk could not start: ${e.message}`));
-else if (desktop?.install) offer(desktop).catch(() => {});
+/* ---------- get Dusk ---------- */
+$('copy').onclick = async () => {
+  const b = $('copy');
+  try { await navigator.clipboard.writeText($('prompt').textContent); b.textContent = 'Copied'; }
+  catch { getSelection().selectAllChildren($('prompt')); b.textContent = 'Press Command + C'; }
+  setTimeout(() => b.textContent = 'Copy the prompt', 2500);
+};
 </script>
 </body>
 </html>

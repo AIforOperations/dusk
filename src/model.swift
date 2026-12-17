@@ -51,11 +51,12 @@ final class Model: ObservableObject {
     /// True when the sliders no longer match the chosen preset.
     var edited: Bool {
         guard connected, let p = activePreset else { return false }
-        return p.brightness != brightness || p.contrast != contrast || p.red != red || (p.grey ?? false) != grey
+        return p.brightness != brightness || p.contrast != contrast || p.red != red || (p.grey ?? false) != Grey.isOurs
     }
 
     /// Reads the real values. Runs at launch, when the panel opens and when a screen connects.
     func refresh() {
+        Grey.forgetIfOff()
         grey = Grey.on
         monitorName = NSScreen.screens.first {
             let n = $0.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? CGDirectDisplayID
@@ -75,13 +76,14 @@ final class Model: ObservableObject {
 
     /// Called once at launch: take over a red mode that redswitch set through colour profiles.
     func start() {
+        Grey.forgetIfOff()
         if Grey.isOurs { Grey.switchOff() }
         let level = RedEngine.current
         RedEngine.apply(.off)
         // The system needs a moment to load the normal profiles; only then read the base tables.
         DispatchQueue.main.asyncAfter(deadline: .now() + (level == .off ? 0 : 0.6)) {
             if level != .off { self.setRed(level) }
-            else if let p = self.activePreset, p.red != .off || p.brightness < 0 { self.choose(p) }
+            else if let p = self.activePreset, p.red != .off || p.brightness < 0 || p.grey == true { self.choose(p) }
             self.refresh()
         }
     }
@@ -89,6 +91,7 @@ final class Model: ObservableObject {
     /// Colours return to normal when the app ends, so the saved state must say so.
     func stop() {
         RedEngine.save(.off)
+        Grey.forgetIfOff()
         if Grey.isOurs { Grey.switchOff() }
     }
 
@@ -163,7 +166,7 @@ final class Model: ObservableObject {
         presets[i].brightness = brightness
         presets[i].contrast = contrast
         presets[i].red = red
-        presets[i].grey = grey
+        presets[i].grey = Grey.isOurs
         UserDefaults.standard.set(try? JSONEncoder().encode(presets), forKey: "presets")
     }
 

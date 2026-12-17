@@ -26,6 +26,9 @@ enum Grey {
         set { UserDefaults.standard.set(newValue, forKey: "ownFilter") }
     }
 
+    /// Drops the note when grey was switched off outside Dusk, so a later filter is never taken for ours.
+    static func forgetIfOff() { if !on && own != nil { own = nil } }
+
     /// True while the grey on the screen was switched on by Dusk.
     static var isOurs: Bool { own != nil && on }
 

@@ -34,7 +34,7 @@ To change a preset, choose it, move the sliders and click "Save to ...". Below 0
 
 ## Change it
 
-Ask Claude, or edit the code and run `./build.sh` again.
+Ask Claude, or edit the code, run `./build.sh` again and open Dusk. The build quits the running copy first.
 
 | What | Where |
 |---|---|

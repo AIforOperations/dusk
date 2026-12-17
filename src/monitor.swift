@@ -59,7 +59,7 @@ enum Monitor {
     static func set(_ c: Control, _ value: Int) -> Bool {
         var any = false
         for (i, s) in services().enumerated() {
-            if top[key(i, c)] == nil { _ = read(c, from: s, i) }
+            if top[key(i, c)] == nil && read(c, from: s, i) == nil { top[key(i, c)] = 100 }  // no answer: assume 100 until the next refresh
             let v = Swift.max(0, Swift.min(100, value)) * (top[key(i, c)] ?? 100) / 100
             let high = UInt8(truncatingIfNeeded: v >> 8), low = UInt8(truncatingIfNeeded: v)
             for _ in 0..<2 where send([0x84, 0x03, c.rawValue, high, low], to: s) { any = true; break }

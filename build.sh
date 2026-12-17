@@ -3,10 +3,11 @@
 # into ~/.local/bin, which sets red mode from a script.
 set -e
 cd "$(dirname "$0")"
-[ "$(uname -m)" = arm64 ] || { echo "Dusk needs a Mac with an Apple chip."; exit 1; }
+[ "$(sysctl -n hw.optional.arm64 2>/dev/null)" = 1 ] || { echo "Dusk needs a Mac with an Apple chip."; exit 1; }
 [ "$(sw_vers -productVersion | cut -d. -f1)" -ge 15 ] || { echo "Dusk needs macOS 15 or later."; exit 1; }
 xcrun --find swiftc >/dev/null 2>&1 || { echo "Install Apple's free Command Line Tools first: xcode-select --install"; exit 1; }
 app="$HOME/Applications/Dusk.app"
+if pgrep -xq Dusk; then osascript -e 'tell application id "io.aiforoperations.dusk" to quit'; sleep 1; fi
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 [ -f icon/dusk.icns ] || { swift icon/draw.swift icon/dusk.iconset && iconutil -c icns -o icon/dusk.icns icon/dusk.iconset; }
 cp icon/dusk.icns "$app/Contents/Resources/dusk.icns"

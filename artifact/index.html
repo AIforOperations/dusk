@@ -149,7 +149,8 @@ dt{color:var(--soft)}dd{margin:0;text-align:right}
      and answers with one JSON line. Monitor control is DDC/CI. Red mode and extra dimming use the display's colour
      table, which macOS resets by itself when this helper ends. -->
 <script type="text/plain" id="helper">
-ObjC.import('Foundation'); ObjC.import('CoreGraphics'); ObjC.import('IOKit');
+ObjC.import('Foundation'); ObjC.import('CoreGraphics'); ObjC.import('IOKit'); ObjC.import('MediaAccessibility');
+$.NSBundle.bundleWithPath('/System/Library/PrivateFrameworks/UniversalAccess.framework').load;
 var U = 'unsigned int', P = 'void *';
 [['IOServiceMatching', [P, ['char *']]], ['IOServiceGetMatchingServices', ['int', [U, P, P]]],
  ['IOIteratorNext', [U, [U]]], ['IOObjectRelease', ['int', [U]]],
@@ -161,7 +162,9 @@ var U = 'unsigned int', P = 'void *';
  ['CGGetDisplayTransferByTable', ['int', [U, U, P, P, P, P]]],
  ['CGSetDisplayTransferByTable', ['int', [U, U, P, P, P]]],
  ['CGDisplayRestoreColorSyncSettings', ['void', []]],
- ['CGDisplayUsesForceToGray', ['bool', []]], ['CGDisplayForceToGray', ['void', ['bool']]]].forEach(function (f) { ObjC.bindFunction(f[0], f[1]); });
+ ['MADisplayFilterPrefGetCategoryEnabled', ['bool', ['int']]], ['MADisplayFilterPrefSetCategoryEnabled', ['void', ['int', 'bool']]],
+ ['MADisplayFilterPrefGetType', ['int', ['int']]], ['MADisplayFilterPrefSetType', ['void', ['int', 'int']]],
+ ['_UniversalAccessDStart', ['void', ['int']]], ['signal', [P, ['int', 'long']]]].forEach(function (f) { ObjC.bindFunction(f[0], f[1]); });
 
 var A = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
 function toData(a) {
@@ -259,13 +262,31 @@ function paint(next) {
     applied[id] = t.map(function (c, i) { return c[c.length - 1] * k[i]; });
   });
 }
-// Grey stays on in macOS until it is switched off, so the helper switches it off when it ends.
-function grey(on) { if ($.CGDisplayUsesForceToGray() !== on) $.CGDisplayForceToGray(on); }
+// Grey is the macOS colour filter from System Settings > Accessibility > Display. It covers every screen and stays
+// on until it is switched off, so the helper puts back what it found when it ends.
+var found = null;  // the person's own filter, kept while our grey is on
+function isGrey() { return !!$.MADisplayFilterPrefGetCategoryEnabled(1) && $.MADisplayFilterPrefGetType(1) === 1; }
+function filter(on, type) {
+  $.MADisplayFilterPrefSetType(1, type);
+  $.MADisplayFilterPrefSetCategoryEnabled(1, on);
+  $._UniversalAccessDStart(8);
+}
+function grey(on) {
+  if (on === isGrey()) return;
+  if (on) {
+    found = { on: !!$.MADisplayFilterPrefGetCategoryEnabled(1), type: $.MADisplayFilterPrefGetType(1) };
+    filter(true, 1);
+  } else {
+    filter(!!found && found.on, found ? found.type : 1);
+    found = null;
+  }
+}
+$.signal(15, 1);  // ignore the polite stop signal: the closed input ends the loop, then the clean-up below runs
 
 var input = $.NSFileHandle.fileHandleWithStandardInput, output = $.NSFileHandle.fileHandleWithStandardOutput, rest = '';
 function handle(m) {
   var a = { id: m.id };
-  if (m.get) { a.brightness = read(0x10); a.contrast = a.brightness === null ? null : read(0x12); a.grey = !!$.CGDisplayUsesForceToGray(); }
+  if (m.get) { a.brightness = read(0x10); a.contrast = a.brightness === null ? null : read(0x12); a.grey = isGrey(); }
   if (m.brightness != null) write(0x10, m.brightness);
   if (m.contrast != null) write(0x12, m.contrast);
   if (m.tint) {
@@ -287,7 +308,7 @@ while (true) {
     output.writeData($(JSON.stringify(a) + '\n').dataUsingEncoding(4));
   });
 }
-grey(false);
+if (found) grey(false);
 </script>
 
 <script type="module">
@@ -494,9 +515,7 @@ async function start(desktop) {
   }
 
   // the helper: one command at a time, newest values only
-  // if the helper breaks, the second command makes sure that grey is off
-  const off = "ObjC.import('CoreGraphics');ObjC.bindFunction('CGDisplayForceToGray',['void',['bool']]);$.CGDisplayForceToGray(false)";
-  const child = desktop.childProcess.spawn('/bin/sh', ['-c', '/usr/bin/osascript -l JavaScript -e "$0" || /usr/bin/osascript -l JavaScript -e "$1"', $('helper').textContent, off]);
+  const child = desktop.childProcess.spawn('/usr/bin/osascript', ['-l', 'JavaScript', '-e', $('helper').textContent]);
   let buffer = '', n = 0, dead = false;
   const waiting = new Map();
   child.stdout.on('data', t => {

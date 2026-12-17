@@ -186,13 +186,13 @@ function u32(d, i) { var b = fromData(d); i = (i || 0) * 4; return (b[i] | b[i +
 function wait(s) { $.NSThread.sleepForTimeInterval(s); }
 
 function monitors(use) {
-  var it = $.NSMutableData.dataWithLength(4), s;
+  var it = $.NSMutableData.dataWithLength(4), s, i = 0;
   if ($.IOServiceGetMatchingServices(0, $.IOServiceMatching('DCPAVServiceProxy'), it.mutableBytes) !== 0) return;
   var iter = u32(it);
   while ((s = $.IOIteratorNext(iter)) !== 0) {
     if (ObjC.unwrap($.IORegistryEntryCreateCFProperty(s, $('Location'), null, 0)) === 'External') {
       var av = $.IOAVServiceCreateWithService(null, s);
-      if (av) { use(av); $.CFRelease(av); }
+      if (av) { use(av, i++); $.CFRelease(av); }
     }
     $.IOObjectRelease(s);
   }
@@ -202,8 +202,8 @@ function send(av, p) {
   var d = toData(p.concat(p.reduce(function (a, b) { return a ^ b; }, 0x6e ^ 0x51)));
   return $.IOAVServiceWriteI2C(av, 0x37, 0x51, d.bytes, p.length + 1) === 0;
 }
-var top = {};
-function get(av, code) {
+var top = {};  // highest raw value, per monitor and control
+function get(av, i, code) {
   for (var t = 0; t < 4; t++) {
     if (send(av, [0x82, 1, code])) {
       wait(0.05);
@@ -212,7 +212,7 @@ function get(av, code) {
       if (ok && r[2] === 2 && r[3] === 0 && r[4] === code && sum === r[10]) {
         var max = r[6] << 8 | r[7];
         if (!max) return null;
-        top[code] = max;
+        top[i + ':' + code] = max;
         return Math.min(100, Math.round((r[8] << 8 | r[9]) * 100 / max));
       }
     }
@@ -220,10 +220,16 @@ function get(av, code) {
   }
   return null;
 }
-function read(code) { var v = null; monitors(function (av) { if (v === null) v = get(av, code); }); return v; }
-function write(code, value) {
-  var v = Math.round(Math.max(0, Math.min(100, value)) * (top[code] || 100) / 100);
-  monitors(function (av) { if (!send(av, [0x84, 3, code, v >> 8, v & 255])) send(av, [0x84, 3, code, v >> 8, v & 255]); wait(0.05); });
+function read(code) { var v = null; monitors(function (av, i) { if (v === null) v = get(av, i, code); }); return v; }
+function write(code, value) {  // true when at least one monitor took the value
+  var done = false;
+  monitors(function (av, i) {
+    if (!top[i + ':' + code]) get(av, i, code);
+    var v = Math.round(Math.max(0, Math.min(100, value)) * (top[i + ':' + code] || 100) / 100), m = [0x84, 3, code, v >> 8, v & 255];
+    if (send(av, m) || send(av, m)) done = true;
+    wait(0.05);
+  });
+  return done;
 }
 
 var tint = { light: 1, g: 1, b: 1 }, base = {}, applied = {};
@@ -262,32 +268,47 @@ function paint(next) {
   });
 }
 // Grey is the macOS colour filter from System Settings > Accessibility > Display. It covers every screen and stays
-// on until it is switched off, so the helper puts back what it found when it ends.
-var found = null;  // the person's own filter, kept while our grey is on
-function isGrey() { return !!$.MADisplayFilterPrefGetCategoryEnabled(1) && $.MADisplayFilterPrefGetType(1) === 1; }
-function filter(on, type) {
-  $.MADisplayFilterPrefSetType(1, type);
-  $.MADisplayFilterPrefSetCategoryEnabled(1, on);
+// on until it is switched off. The person's own filter is noted before the first change, also on disk, and put back
+// when the helper ends. After a crash the next start puts it back.
+var own = null, ours = null;
+var DIR = $.NSHomeDirectory().js + '/Library/Application Support/Dusk', NOTE = DIR + '/own_filter.json', files = $.NSFileManager.defaultManager;
+function now() { return { on: !!$.MADisplayFilterPrefGetCategoryEnabled(1), type: $.MADisplayFilterPrefGetType(1) }; }
+function same(a, b) { return !!a && !!b && a.on === b.on && a.type === b.type; }
+function isGrey() { return same(now(), { on: true, type: 1 }); }
+function filter(f) {
+  $.MADisplayFilterPrefSetType(1, f.type);
+  $.MADisplayFilterPrefSetCategoryEnabled(1, f.on);
   $._UniversalAccessDStart(8);
+  ours = f;
 }
+function forget() { own = null; files.removeItemAtPathError($(NOTE), null); }
 function grey(on) {
   if (on === isGrey()) return;
-  if (on) {
-    found = { on: !!$.MADisplayFilterPrefGetCategoryEnabled(1), type: $.MADisplayFilterPrefGetType(1) };
-    filter(true, 1);
-  } else {
-    filter(!!found && found.on, found ? found.type : 1);
-    found = null;
+  if (!own) {
+    own = now();
+    files.createDirectoryAtPathWithIntermediateDirectoriesAttributesError($(DIR), true, $(), null);
+    $(JSON.stringify(own)).writeToFileAtomicallyEncodingError($(NOTE), true, 4, null);
   }
+  filter(on ? { on: true, type: 1 } : own.on && own.type === 1 ? { on: false, type: 1 } : own);
+  if (same(ours, own)) forget();
 }
+function giveBack() {
+  if (own && same(now(), ours)) filter(own);  // not when the person changed the filter in the meantime
+  if (own) forget();
+}
+try {
+  own = JSON.parse($.NSString.stringWithContentsOfFileEncodingError($(NOTE), 4, null).js);
+  ours = now();
+  giveBack();
+} catch (e) { own = null; }  // no note: the last run ended normally
 $.signal(15, 1);  // ignore the polite stop signal: the closed input ends the loop, then the clean-up below runs
 
 var input = $.NSFileHandle.fileHandleWithStandardInput, output = $.NSFileHandle.fileHandleWithStandardOutput, rest = '';
 function handle(m) {
   var a = { id: m.id };
-  if (m.get) { a.brightness = read(0x10); a.contrast = a.brightness === null ? null : read(0x12); a.grey = isGrey(); }
-  if (m.brightness != null) write(0x10, m.brightness);
-  if (m.contrast != null) write(0x12, m.contrast);
+  if (m.get) { top = {}; a.brightness = read(0x10); a.contrast = a.brightness === null ? null : read(0x12); a.grey = isGrey(); }
+  if (m.brightness != null && !write(0x10, m.brightness)) a.failed = true;
+  if (m.contrast != null && !write(0x12, m.contrast)) a.failed = true;
   if (m.tint) {
     var t = { light: Math.max(0.4, Math.min(1, m.tint.light)), g: m.tint.g, b: m.tint.b };
     if (t.light !== tint.light || t.g !== tint.g || t.b !== tint.b || !intact()) paint(t);
@@ -307,7 +328,7 @@ while (true) {
     output.writeData($(JSON.stringify(a) + '\n').dataUsingEncoding(4));
   });
 }
-if (found) grey(false);
+giveBack();
 </script>
 
 <script type="module">
@@ -360,6 +381,7 @@ function draw() {
 function change(part) { Object.assign(s, part); draw(); app?.push(); }
 function choose(i) {
   const { id, brightness, contrast, red, grey } = s.presets[i];
+  app?.resend();
   change({ active: id, brightness, contrast, red, grey: !!grey });
   app?.save();
 }
@@ -506,38 +528,50 @@ async function start(desktop) {
     if (want !== tall) { tall = want; desktop.window.place({ pin: 'top_left', width: 300, height: tall }).catch(() => {}); }
   };
   $('close').hidden = false;
-  $('close').onclick = () => desktop.window.hide();
+  $('close').onclick = () => { if (recording) record(null); desktop.window.hide(); };
+  addEventListener('visibilitychange', () => { if (document.hidden && recording) record(null); });
   addEventListener('keydown', e => { if (e.key === 'Escape') desktop.window.hide(); });
 
   if (await desktop.os.platform() !== 'darwin' || !/arm/.test(await desktop.os.arch())) {
     s.ready = false; draw(); say('Dusk works only on Macs with an Apple chip.'); return;
   }
 
+  s.ready = false; $('name').textContent = ''; draw();  // until the real values are read
+
   // the helper: one command at a time, newest values only
-  const child = desktop.childProcess.spawn('/usr/bin/osascript', ['-l', 'JavaScript', '-e', $('helper').textContent]);
-  let buffer = '', n = 0, dead = false;
+  let child, dead = true, restarting = false, n = 0;
   const waiting = new Map();
-  child.stdout.on('data', t => {
-    buffer += t;
-    const lines = buffer.split('\n'); buffer = lines.pop();
-    for (const l of lines) if (l) { const a = JSON.parse(l); waiting.get(a.id)?.(a); waiting.delete(a.id); }
-  });
-  const gone = () => {
-    dead = true; s.ready = false; draw();
-    say('The monitor helper stopped. Quit Dusk and open it again.');
-    for (const f of waiting.values()) f({}); waiting.clear();
-  };
-  child.on('error', gone); child.on('exit', gone);
+  function launch() {
+    const c = child = desktop.childProcess.spawn('/usr/bin/osascript', ['-l', 'JavaScript', '-e', $('helper').textContent]);
+    let buffer = '';
+    dead = false;
+    c.stdout.on('data', t => {
+      if (c !== child) return;
+      buffer += t;
+      const lines = buffer.split('\n'); buffer = lines.pop();
+      for (const l of lines) if (l) { const a = JSON.parse(l); waiting.get(a.id)?.(a); waiting.delete(a.id); }
+    });
+    c.gone = () => {
+      if (c !== child || dead) return;
+      dead = true;
+      for (const f of waiting.values()) f({});
+      waiting.clear();
+      if (restarting) return;
+      s.ready = false; draw();
+      say('The monitor helper stopped. Quit Dusk and open it again.');
+    };
+    c.on('error', c.gone); c.on('exit', c.gone);
+  }
   const call = m => dead ? Promise.resolve({}) : new Promise(done => {
     m.id = ++n; waiting.set(m.id, done);
-    child.stdin.write(JSON.stringify(m) + '\n').catch(gone);
+    child.stdin.write(JSON.stringify(m) + '\n').catch(child.gone);
   });
 
-  const sent = {};
-  let busy = false;
+  let sent = {}, busy = false, again = false;
   async function pump() {
     if (busy) return;
     busy = true;
+    let failed = false;
     while (!dead) {
       const m = {}, [g, b] = RED[s.red], tint = { light: light(), g, b }, hard = Math.max(0, s.brightness);
       if (s.ready && sent.brightness !== hard) m.brightness = sent.brightness = hard;
@@ -545,16 +579,20 @@ async function start(desktop) {
       if (s.grey !== sent.grey) m.grey = sent.grey = s.grey;
       if (JSON.stringify(tint) !== sent.tint) { m.tint = tint; sent.tint = JSON.stringify(tint); }
       if (!Object.keys(m).length) break;
-      await call(m);
+      if ((await call(m)).failed) failed = true;
     }
     busy = false;
+    if (failed) app.resend();  // the next change sends both values again
+    if (again) { again = false; refresh(); }
   }
-  async function refresh() {
-    if (busy) return;
+  async function refresh(keepGrey) {
+    if (busy) { again = true; return; }
     const a = await call({ get: 1 });
-    if (busy || dead) return;
+    if (dead) return;
+    if (busy) { again = true; return; }
     s.ready = a.brightness != null;
-    s.grey = sent.grey = !!a.grey;
+    sent.grey = !!a.grey;
+    if (keepGrey !== true) s.grey = sent.grey;
     if (s.ready) {
       if (!(a.brightness === 0 && s.brightness < 0)) s.brightness = a.brightness;
       if (a.contrast != null) s.contrast = a.contrast;
@@ -565,12 +603,31 @@ async function start(desktop) {
     say(s.ready ? '' : 'No monitor answers. Check the cable, and that DDC/CI is on in the monitor menu.');
     draw(); pump();
   }
+  // Another set of screens: a new helper sees them all, and gets the current red, dim and grey again.
+  let seen = '';
+  const screenIds = () => desktop.screen.getAllDisplays().then(l => l.map(d => d.id).sort().join(), () => seen);
+  async function watch() {
+    const ids = await screenIds();
+    if (ids === seen || restarting) return;
+    restarting = true; seen = ids;
+    const old = child;
+    if (!dead) await new Promise(done => {
+      old.on('exit', done);
+      old.stdin.end().catch(() => {});
+      setTimeout(() => { old.kill('SIGKILL').catch(() => {}); done(); }, 3000);
+    });
+    old.gone();
+    sent = {}; busy = false;
+    launch(); restarting = false;
+    await refresh(true);
+  }
   let saving = Promise.resolve();
   const reg = (k, f) => desktop.globalShortcut.register(k, f).catch(() => false);
   let turn = Promise.resolve();
   const inTurn = f => turn = turn.then(f, f);  // bind and unbind never overlap
   app = {
     push: pump,
+    resend: () => { delete sent.brightness; delete sent.contrast; },
     show: () => desktop.window.show(),
     unbind: () => inTurn(() => desktop.globalShortcut.unregisterAll().catch(() => {})),
     bind: () => inTurn(async () => {
@@ -586,16 +643,22 @@ async function start(desktop) {
     }),
     save: () => saving = saving.then(async () => {
       await desktop.fs.mkdir(DIR, { recursive: true });
-      await desktop.fs.writeFile(FILE, JSON.stringify({ active: s.active, presets: s.presets, keys: s.keys }, null, 1), 'utf8');
+      await desktop.fs.writeFile(FILE + '.new', JSON.stringify({ active: s.active, presets: s.presets, keys: s.keys }, null, 1), 'utf8');
+      await desktop.fs.rename(FILE + '.new', FILE);  // a crash never leaves half a file
     }).catch(e => say(`Dusk could not save: ${e.message}`))
   };
   try {
     const old = JSON.parse(await desktop.fs.readFile(FILE, 'utf8'));
     if (old.presets?.length === FIRST.length) { s.presets = old.presets; s.active = old.active; }
     Object.assign(s.keys, old.keys);
-  } catch {}  // first start: keep the first presets
+  } catch (e) {  // first start: no file. A damaged file is kept beside the new one.
+    if (e instanceof SyntaxError) await desktop.fs.rename(FILE, FILE + '.bak').catch(() => {});
+  }
+  seen = await screenIds();
+  launch();
   await refresh();
   addEventListener('focus', refresh);
+  setInterval(watch, 10000);
   setInterval(() => { if (s.red !== 'off' || s.brightness < 0) call({ check: 1 }); }, 15000);  // macOS can drop the tint after sleep
 
   const bad = await app.bind();

@@ -1,0 +1,30 @@
+[
+ {
+  "contrast": 44,
+  "symbol": "chevron.left.forwardslash.chevron.right",
+  "red": "off",
+  "id": "Code",
+  "brightness": 10
+ },
+ {
+  "contrast": 70,
+  "symbol": "text.alignleft",
+  "red": "off",
+  "id": "Read",
+  "brightness": 8
+ },
+ {
+  "contrast": 70,
+  "symbol": "play.fill",
+  "red": "off",
+  "id": "Video",
+  "brightness": 18
+ },
+ {
+  "contrast": 60,
+  "symbol": "moon.fill",
+  "red": "light",
+  "id": "Night",
+  "brightness": 3
+ }
+]

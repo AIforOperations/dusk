@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Dusk</title>
-<meta name="claude:search" content="A small Mac app that controls an external monitor: brightness, contrast, extra dimming below the monitor's minimum, and a red mode for late hours. It has four work modes (Code, Read, Video, Night) and global shortcuts. Dark graphite panel with an orange to rose gradient. Also known as a monitor dimmer, DDC brightness app or blue light filter.">
+<meta name="claude:search" content="A small Mac app that controls an external monitor: brightness, contrast, extra dimming below the monitor's minimum, a red mode for late hours and a grey mode. It has four work modes (Code, Read, Video, Night) and global shortcuts. Dark graphite panel with an orange to rose gradient. Also known as a monitor dimmer, DDC brightness app or blue light filter.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <script type="application/json" id="claude-artifacts-manifest">{"permissions": ["full-access", "overlay", "shortcuts"]}</script>
 <style>
@@ -52,11 +52,15 @@ button{border:0;background:none;padding:0;cursor:pointer}
 .bar input::-webkit-slider-thumb{-webkit-appearance:none;width:34px;height:34px;opacity:0}
 .bar input::-moz-range-thumb{width:34px;height:34px;opacity:0;border:0}
 .bars.off{opacity:.35;pointer-events:none}
-.red{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:3px;border-radius:16px;background:rgba(255,255,255,.07)}
+.tints{display:grid;grid-template-columns:minmax(0,1fr) 48px;gap:8px}
+.grey{border-radius:16px;background:rgba(255,255,255,.07);color:var(--soft);font-weight:500}
+.grey:hover{background:rgba(255,255,255,.12)}
+.grey[aria-pressed=true]{color:#18161a;background:linear-gradient(#e6e4e7,#b4b1b6)}
+.red{display:grid;grid-template-columns:repeat(4,1fr);gap:2px;padding:3px;border-radius:16px;background:rgba(255,255,255,.07)}
 .red button{height:26px;border-radius:13px;color:var(--soft);font-weight:500}
 .red button[aria-pressed=true]{color:#fff;background:linear-gradient(rgba(204,64,69,.8),rgba(140,33,43,.8))}
 .red button[value=off][aria-pressed=true]{background:linear-gradient(rgba(255,255,255,.17),rgba(255,255,255,.09))}
-.keys{display:grid;gap:1px;min-height:194px;align-content:start}
+.keys{display:grid;gap:1px;min-height:217px;align-content:start}
 .keys div{display:flex;align-items:center;justify-content:space-between;height:22px;color:var(--soft)}
 .keys div button{min-width:74px;height:19px;padding:0 9px;border-radius:6px;background:rgba(255,255,255,.09);color:var(--ink);font-weight:600;letter-spacing:.06em}
 .keys div button:hover{background:rgba(255,255,255,.16)}
@@ -116,7 +120,7 @@ dt{color:var(--soft)}dd{margin:0;text-align:right}
     <div class="bar warm"><i></i><svg viewBox="0 0 14 14" fill="#fff" stroke="#fff" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><circle cx="7" cy="7" r="2.6"/><path d="M7 .9v1M7 12.1v1M.9 7h1M12.1 7h1M2.7 2.7l.7.7M10.6 10.6l.7.7M2.7 11.3l.7-.7M10.6 3.4l.7-.7"/></svg><output id="bo"></output><input type="range" id="brightness" min="-50" max="100" aria-label="Brightness"></div>
     <div class="bar"><i></i><svg viewBox="0 0 14 14" aria-hidden="true"><circle cx="7" cy="7" r="5.8" fill="none" stroke="#fff" stroke-width="1.6"/><path d="M7 2.6a4.4 4.4 0 010 8.8z" fill="#fff"/></svg><output id="co"></output><input type="range" id="contrast" min="0" max="100" aria-label="Contrast"></div>
   </div>
-  <div class="red" id="red" role="group" aria-label="Red mode"><button value="off">Red off</button><button value="light">Light</button><button value="medium">Medium</button><button value="deep">Deep</button></div>
+  <div class="tints" id="tints"><div class="red" id="red" role="group" aria-label="Red mode"><button value="off">Red off</button><button value="light">Light</button><button value="medium">Medium</button><button value="deep">Deep</button></div><button class="grey" id="grey" aria-pressed="false">Grey</button></div>
   <div class="keys" id="keys" hidden></div>
   <p class="note" id="note" hidden></p>
 </section>
@@ -136,7 +140,7 @@ dt{color:var(--soft)}dd{margin:0;text-align:right}
     <div><h2>Get it on your Mac</h2>
       <ol><li><b>Make your own copy</b> of this artifact in Claude.</li><li>Open your copy in the Claude desktop app and choose <b>Install as app</b>.</li><li>Open Dusk and <b>allow</b> it. Claude warns you that the app can run programs. Dusk needs this to talk to your monitor.</li></ol></div>
     <div><h2>Shortcuts</h2>
-      <dl><div><dt>Code, Read, Video, Night</dt><dd><b>Option + Shift + 1 to 4</b></dd></div><div><dt>Brightness down, up</dt><dd><b>Option + Shift + minus, equals</b></dd></div><div><dt>Show Dusk</dt><dd><b>Option + Shift + D</b></dd></div></dl><p style="color:var(--soft);margin:12px 0 0">Change any of them with the keyboard button in the panel.</p></div>
+      <dl><div><dt>Code, Read, Video, Night</dt><dd><b>Option + Shift + 1 to 4</b></dd></div><div><dt>Brightness down, up</dt><dd><b>Option + Shift + minus, equals</b></dd></div><div><dt>Grey mode</dt><dd><b>Option + Shift + G</b></dd></div><div><dt>Show Dusk</dt><dd><b>Option + Shift + D</b></dd></div></dl><p style="color:var(--soft);margin:12px 0 0">Change any of them with the keyboard button in the panel.</p></div>
   </div>
   <div class="fine"><p>For Macs with an Apple chip and monitors with DDC/CI, which most have. Below 0, Dusk dims the picture itself. It sends nothing over the internet. To change it, ask Claude in your copy.</p><p>Made by <a href="https://aiforoperations.io">AIforOperations</a></p></div>
 </main>
@@ -156,7 +160,8 @@ var U = 'unsigned int', P = 'void *';
  ['CGDisplayGammaTableCapacity', [U, [U]]],
  ['CGGetDisplayTransferByTable', ['int', [U, U, P, P, P, P]]],
  ['CGSetDisplayTransferByTable', ['int', [U, U, P, P, P]]],
- ['CGDisplayRestoreColorSyncSettings', ['void', []]]].forEach(function (f) { ObjC.bindFunction(f[0], f[1]); });
+ ['CGDisplayRestoreColorSyncSettings', ['void', []]],
+ ['CGDisplayUsesForceToGray', ['bool', []]], ['CGDisplayForceToGray', ['void', ['bool']]]].forEach(function (f) { ObjC.bindFunction(f[0], f[1]); });
 
 var A = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
 function toData(a) {
@@ -234,18 +239,19 @@ function table(id) {
   return count < 2 ? null : c.map(function (d) { return Array.from(new Float32Array(new Uint8Array(fromData(d)).buffer)).slice(0, count); });
 }
 function plain() { return tint.light === 1 && tint.g === 1 && tint.b === 1; }
-function intact() {
-  return plain() || screens().every(function (id) {
-    var t = table(id), w = applied[id];
-    return t && w && t.every(function (c, i) { return Math.abs(c[c.length - 1] - w[i]) < 0.01; });
-  });
+function holds(id) {
+  var t = table(id), w = applied[id];
+  return !!(t && w) && t.every(function (c, i) { return Math.abs(c[c.length - 1] - w[i]) < 0.01; });
 }
-function paint() {
-  $.CGDisplayRestoreColorSyncSettings();
-  applied = {};
-  if (plain()) { base = {}; return; }
-  screens().forEach(function (id) {
-    var t = base[id] || (base[id] = table(id));
+function intact() { return plain() || screens().every(holds); }
+// Goes straight from one tint to the next. Restoring the normal colours in between shows as a white flicker.
+function paint(next) {
+  var ids = screens();
+  ids.forEach(function (id) { if (!base[id] || !holds(id)) base[id] = table(id); });  // untinted now: read its normal table
+  tint = next;
+  if (plain()) { $.CGDisplayRestoreColorSyncSettings(); base = {}; applied = {}; return; }
+  ids.forEach(function (id) {
+    var t = base[id];
     if (!t) return;
     var l = $.CGDisplayIsBuiltin(id) ? 1 : tint.light, k = [l, l * tint.g, l * tint.b];
     var d = t.map(function (c, i) { return toData(Array.from(new Uint8Array(new Float32Array(c.map(function (v) { return v * k[i]; })).buffer))); });
@@ -253,18 +259,21 @@ function paint() {
     applied[id] = t.map(function (c, i) { return c[c.length - 1] * k[i]; });
   });
 }
+// Grey stays on in macOS until it is switched off, so the helper switches it off when it ends.
+function grey(on) { if ($.CGDisplayUsesForceToGray() !== on) $.CGDisplayForceToGray(on); }
 
 var input = $.NSFileHandle.fileHandleWithStandardInput, output = $.NSFileHandle.fileHandleWithStandardOutput, rest = '';
 function handle(m) {
   var a = { id: m.id };
-  if (m.get) { a.brightness = read(0x10); a.contrast = a.brightness === null ? null : read(0x12); }
+  if (m.get) { a.brightness = read(0x10); a.contrast = a.brightness === null ? null : read(0x12); a.grey = !!$.CGDisplayUsesForceToGray(); }
   if (m.brightness != null) write(0x10, m.brightness);
   if (m.contrast != null) write(0x12, m.contrast);
   if (m.tint) {
     var t = { light: Math.max(0.4, Math.min(1, m.tint.light)), g: m.tint.g, b: m.tint.b };
-    if (t.light !== tint.light || t.g !== tint.g || t.b !== tint.b || !intact()) { tint = t; paint(); }
+    if (t.light !== tint.light || t.g !== tint.g || t.b !== tint.b || !intact()) paint(t);
   }
-  if (m.check && !intact()) { base = {}; paint(); }
+  if (m.check && !intact()) paint(tint);
+  if (m.grey != null) grey(m.grey);
   return a;
 }
 while (true) {
@@ -278,6 +287,7 @@ while (true) {
     output.writeData($(JSON.stringify(a) + '\n').dataUsingEncoding(4));
   });
 }
+grey(false);
 </script>
 
 <script type="module">
@@ -290,9 +300,9 @@ const ICON = {
   Night: '<path class="solid" d="M19 11.3A7.6 7.6 0 1110.4 1.6 6.2 6.2 0 0019 11.3z"/>'
 };
 const FIRST = [
-  { id: 'Code', brightness: 10, contrast: 70, red: 'off' }, { id: 'Read', brightness: 8, contrast: 70, red: 'off' },
-  { id: 'Video', brightness: 18, contrast: 70, red: 'off' }, { id: 'Night', brightness: -10, contrast: 60, red: 'light' }];
-const s = { presets: structuredClone(FIRST), active: 'Code', brightness: 10, contrast: 70, red: 'off', ready: true };
+  { id: 'Code', brightness: 10, contrast: 70, red: 'off', grey: false }, { id: 'Read', brightness: 8, contrast: 70, red: 'off', grey: false },
+  { id: 'Video', brightness: 18, contrast: 70, red: 'off', grey: false }, { id: 'Night', brightness: -10, contrast: 60, red: 'light', grey: false }];
+const s = { presets: structuredClone(FIRST), active: 'Code', brightness: 10, contrast: 70, red: 'off', grey: false, ready: true };
 let app = null;  // set in the installed app: { push(), save(), hide() }
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -311,39 +321,41 @@ function draw() {
   const p = s.presets.find(x => x.id === s.active);
   [...$('modes').children].forEach((b, i) => b.setAttribute('aria-pressed', s.presets[i].id === s.active));
   for (const b of $('red').children) b.setAttribute('aria-pressed', b.value === s.red);
+  $('grey').setAttribute('aria-pressed', s.grey);
   for (const [id, out, low] of [['brightness', 'bo', -50], ['contrast', 'co', 0]]) {
     $(id).value = s[id];
     $(id).parentElement.style.setProperty('--p', (s[id] - low) / (100 - low));
     $(out).value = label(s[id]);
   }
-  const edited = s.ready && p && ['brightness', 'contrast', 'red'].some(k => p[k] !== s[k]);
+  const edited = s.ready && p && (['brightness', 'contrast', 'red'].some(k => p[k] !== s[k]) || !!p.grey !== s.grey);
   $('save').hidden = !edited; $('name').hidden = edited;
   $('save').textContent = `Save to ${s.active}`;
   $('bars').classList.toggle('off', !s.ready);
   if (!app) {  // showcase: the picture behind the panel reacts
     const [g, b] = RED[s.red];
-    $('pic').style.filter = `brightness(${(.32 + .9 * Math.max(0, s.brightness) / 100) * light()}) contrast(${.55 + s.contrast / 155})`;
+    $('pic').style.filter = `brightness(${(.32 + .9 * Math.max(0, s.brightness) / 100) * light()}) contrast(${.55 + s.contrast / 155}) grayscale(${+s.grey})`;
     $('tone').style.background = `rgb(255 ${g * 255} ${b * 255})`;
   }
 }
 function change(part) { Object.assign(s, part); draw(); app?.push(); }
 function choose(i) {
-  const { id, brightness, contrast, red } = s.presets[i];
-  change({ active: id, brightness, contrast, red });
+  const { id, brightness, contrast, red, grey } = s.presets[i];
+  change({ active: id, brightness, contrast, red, grey: !!grey });
   app?.save();
 }
 for (const id of ['brightness', 'contrast']) $(id).addEventListener('input', e => change({ [id]: +e.target.value }));
 $('red').addEventListener('click', e => e.target.value && change({ red: e.target.value }));
+$('grey').onclick = () => change({ grey: !s.grey });
 $('save').onclick = () => {
   const p = s.presets.find(x => x.id === s.active);
-  Object.assign(p, { brightness: s.brightness, contrast: s.contrast, red: s.red });
+  Object.assign(p, { brightness: s.brightness, contrast: s.contrast, red: s.red, grey: s.grey });
   draw(); app?.save();
 };
 
 /* ---------- shortcuts ---------- */
 const ACTIONS = [...FIRST.map((p, i) => [p.id, p.id, () => choose(i)]),
-  ['down', 'Brightness down', () => step(-2)], ['up', 'Brightness up', () => step(2)], ['show', 'Show Dusk', () => app?.show()]];
-const FIRSTKEYS = { Code: 'Alt+Shift+1', Read: 'Alt+Shift+2', Video: 'Alt+Shift+3', Night: 'Alt+Shift+4', down: 'Alt+Shift+-', up: 'Alt+Shift+=', show: 'Alt+Shift+D' };
+  ['down', 'Brightness down', () => step(-2)], ['up', 'Brightness up', () => step(2)], ['grey', 'Grey mode', () => change({ grey: !s.grey })], ['show', 'Show Dusk', () => app?.show()]];
+const FIRSTKEYS = { Code: 'Alt+Shift+1', Read: 'Alt+Shift+2', Video: 'Alt+Shift+3', Night: 'Alt+Shift+4', down: 'Alt+Shift+-', up: 'Alt+Shift+=', grey: 'Alt+Shift+G', show: 'Alt+Shift+D' };
 s.keys = { ...FIRSTKEYS };
 let recording = null;
 const step = by => s.ready && change({ brightness: clamp(s.brightness + by, -50, 100) });
@@ -396,8 +408,9 @@ addEventListener('keydown', press, true);
 $('keysbtn').onclick = () => {
   const open = $('keys').hidden;
   $('keysbtn').setAttribute('aria-pressed', open);
-  for (const id of ['modes', 'bars', 'red']) $(id).style.display = open ? 'none' : '';
+  for (const id of ['modes', 'bars', 'tints']) $(id).style.display = open ? 'none' : '';
   $('keys').hidden = !open;
+  grow?.();
   if (open) drawKeys(); else if (recording) record(null);
 };
 
@@ -444,8 +457,7 @@ async function start(desktop) {
   const full = perms['full-access'] === 'granted' && perms.overlay === 'granted';
 
   if (!full) {
-    for (const id of ['modes', 'bars', 'red', 'name', 'save', 'keysbtn']) $(id).hidden = true;
-    $('bars').style.display = 'none';
+    for (const id of ['modes', 'bars', 'tints', 'name', 'save', 'keysbtn']) $(id).hidden = true;
     $('ask').hidden = false;
     const blocked = perms['full-access'] === 'unavailable', denied = Object.values(perms).includes('denied');
     $('asktext').textContent = blocked
@@ -470,7 +482,8 @@ async function start(desktop) {
   let tall = 266;
   grow = () => {
     const n = $('note').hidden ? 0 : Math.ceil($('note').getBoundingClientRect().height * 300 / innerWidth) + 14;
-    if (266 + n !== tall) { tall = 266 + n; desktop.window.place({ pin: 'top_left', width: 300, height: tall }).catch(() => {}); }
+    const want = ($('keys').hidden ? 266 : 286) + n;
+    if (want !== tall) { tall = want; desktop.window.place({ pin: 'top_left', width: 300, height: tall }).catch(() => {}); }
   };
   $('close').hidden = false;
   $('close').onclick = () => desktop.window.hide();
@@ -481,7 +494,9 @@ async function start(desktop) {
   }
 
   // the helper: one command at a time, newest values only
-  const child = desktop.childProcess.spawn('/usr/bin/osascript', ['-l', 'JavaScript', '-e', $('helper').textContent]);
+  // if the helper breaks, the second command makes sure that grey is off
+  const off = "ObjC.import('CoreGraphics');ObjC.bindFunction('CGDisplayForceToGray',['void',['bool']]);$.CGDisplayForceToGray(false)";
+  const child = desktop.childProcess.spawn('/bin/sh', ['-c', '/usr/bin/osascript -l JavaScript -e "$0" || /usr/bin/osascript -l JavaScript -e "$1"', $('helper').textContent, off]);
   let buffer = '', n = 0, dead = false;
   const waiting = new Map();
   child.stdout.on('data', t => {
@@ -509,6 +524,7 @@ async function start(desktop) {
       const m = {}, [g, b] = RED[s.red], tint = { light: light(), g, b }, hard = Math.max(0, s.brightness);
       if (s.ready && sent.brightness !== hard) m.brightness = sent.brightness = hard;
       if (s.ready && sent.contrast !== s.contrast) m.contrast = sent.contrast = s.contrast;
+      if (s.grey !== sent.grey) m.grey = sent.grey = s.grey;
       if (JSON.stringify(tint) !== sent.tint) { m.tint = tint; sent.tint = JSON.stringify(tint); }
       if (!Object.keys(m).length) break;
       await call(m);
@@ -520,6 +536,7 @@ async function start(desktop) {
     const a = await call({ get: 1 });
     if (busy || dead) return;
     s.ready = a.brightness != null;
+    s.grey = sent.grey = !!a.grey;
     if (s.ready) {
       if (!(a.brightness === 0 && s.brightness < 0)) s.brightness = a.brightness;
       if (a.contrast != null) s.contrast = a.contrast;

@@ -56,6 +56,13 @@ button{border:0;background:none;padding:0;cursor:pointer}
 .red button{height:26px;border-radius:13px;color:var(--soft);font-weight:500}
 .red button[aria-pressed=true]{color:#fff;background:linear-gradient(rgba(204,64,69,.8),rgba(140,33,43,.8))}
 .red button[value=off][aria-pressed=true]{background:linear-gradient(rgba(255,255,255,.17),rgba(255,255,255,.09))}
+.keys{display:grid;gap:2px;min-height:208px;align-content:start}
+.keys div{display:flex;align-items:center;justify-content:space-between;height:25px;color:var(--soft)}
+.keys div button{min-width:74px;height:21px;padding:0 9px;border-radius:7px;background:rgba(255,255,255,.09);color:var(--ink);font-weight:600;letter-spacing:.06em}
+.keys div button:hover{background:rgba(255,255,255,.16)}
+.keys div button.rec{background:var(--dusk);color:#1c0d08;letter-spacing:0}
+.keys p{margin:5px 0 0;color:var(--soft);line-height:1.35;min-height:30px}
+.x[aria-pressed=true]{background:rgba(255,255,255,.2);color:var(--ink)}
 .note{color:var(--soft);line-height:1.45;margin:0}
 .ask{display:grid;gap:12px;font-size:13px;line-height:1.45}
 .ask p{margin:0;color:var(--soft)}
@@ -101,6 +108,7 @@ dt{color:var(--soft)}dd{margin:0;text-align:right}
 
 <section class="panel" id="panel" aria-label="Dusk">
   <div class="head"><b>Dusk</b><span class="name" id="name">Example monitor</span><button class="save" id="save" hidden></button>
+    <button class="x" id="keysbtn" aria-label="Shortcuts" aria-pressed="false"><svg width="12" height="10" viewBox="0 0 12 10" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" aria-hidden="true"><rect x=".7" y="1" width="10.6" height="8" rx="2"/><path d="M3.1 3.6h.1M6 3.6h.1M8.8 3.6h.1M3.8 6.5h4.4"/></svg></button>
     <button class="x" id="close" aria-label="Close" hidden><svg width="8" height="8" viewBox="0 0 8 8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M1 1l6 6M7 1L1 7"/></svg></button></div>
   <div class="ask" id="ask" hidden><p id="asktext"></p><button class="go" id="askgo">Allow Dusk</button></div>
   <div class="modes" id="modes"></div>
@@ -109,6 +117,7 @@ dt{color:var(--soft)}dd{margin:0;text-align:right}
     <div class="bar"><i></i><svg viewBox="0 0 14 14" aria-hidden="true"><circle cx="7" cy="7" r="5.8" fill="none" stroke="#fff" stroke-width="1.6"/><path d="M7 2.6a4.4 4.4 0 010 8.8z" fill="#fff"/></svg><output id="co"></output><input type="range" id="contrast" min="0" max="100" aria-label="Contrast"></div>
   </div>
   <div class="red" id="red" role="group" aria-label="Red mode"><button value="off">Red off</button><button value="light">Light</button><button value="medium">Medium</button><button value="deep">Deep</button></div>
+  <div class="keys" id="keys" hidden></div>
   <p class="note" id="note" hidden></p>
 </section>
 
@@ -127,7 +136,7 @@ dt{color:var(--soft)}dd{margin:0;text-align:right}
     <div><h2>Get it on your Mac</h2>
       <ol><li><b>Make your own copy</b> of this artifact in Claude.</li><li>Open your copy in the Claude desktop app and choose <b>Install as app</b>.</li><li>Open Dusk and <b>allow</b> it. Claude warns you that the app can run programs. Dusk needs this to talk to your monitor.</li></ol></div>
     <div><h2>Shortcuts</h2>
-      <dl><div><dt>Code, Read, Video, Night</dt><dd><b>Option + Shift + 1 to 4</b></dd></div><div><dt>Brightness down, up</dt><dd><b>Option + Shift + minus, equals</b></dd></div><div><dt>Show Dusk</dt><dd><b>Option + Shift + D</b></dd></div></dl></div>
+      <dl><div><dt>Code, Read, Video, Night</dt><dd><b>Option + Shift + 1 to 4</b></dd></div><div><dt>Brightness down, up</dt><dd><b>Option + Shift + minus, equals</b></dd></div><div><dt>Show Dusk</dt><dd><b>Option + Shift + D</b></dd></div></dl><p style="color:var(--soft);margin:12px 0 0">Change any of them with the keyboard button in the panel.</p></div>
   </div>
   <div class="fine"><p>For Macs with an Apple chip and monitors with DDC/CI, which most have. Below 0, Dusk dims the picture itself. It sends nothing over the internet. To change it, ask Claude in your copy.</p><p>Made by <a href="https://aiforoperations.io">AIforOperations</a></p></div>
 </main>
@@ -331,6 +340,67 @@ $('save').onclick = () => {
   draw(); app?.save();
 };
 
+/* ---------- shortcuts ---------- */
+const ACTIONS = [...FIRST.map((p, i) => [p.id, p.id, () => choose(i)]),
+  ['down', 'Brightness down', () => step(-2)], ['up', 'Brightness up', () => step(2)], ['show', 'Show Dusk', () => app?.show()]];
+const FIRSTKEYS = { Code: 'Alt+Shift+1', Read: 'Alt+Shift+2', Video: 'Alt+Shift+3', Night: 'Alt+Shift+4', down: 'Alt+Shift+-', up: 'Alt+Shift+=', show: 'Alt+Shift+D' };
+s.keys = { ...FIRSTKEYS };
+let recording = null;
+const step = by => s.ready && change({ brightness: clamp(s.brightness + by, -50, 100) });
+const pretty = k => k.replace(/(Control|Alt|Shift|Command)\+/g, m => ({ 'Control+': '\u2303', 'Alt+': '\u2325', 'Shift+': '\u21e7', 'Command+': '\u2318' })[m]);
+const CODES = { Minus: '-', Equal: '=', Comma: ',', Period: '.', Slash: '/', Semicolon: ';', Quote: "'", BracketLeft: '[', BracketRight: ']', Backslash: '\\', Backquote: '`',
+  ArrowUp: 'Up', ArrowDown: 'Down', ArrowLeft: 'Left', ArrowRight: 'Right', Space: 'Space' };
+const keyName = c => /^Key[A-Z]$/.test(c) ? c[3] : /^Digit\d$/.test(c) ? c[5] : /^F\d{1,2}$/.test(c) ? c : CODES[c];
+const HINT = 'Click a shortcut, then press the new keys.';
+
+function drawKeys(text = HINT) {
+  const note = document.createElement('p');
+  note.textContent = text; note.setAttribute('role', 'status');
+  $('keys').replaceChildren(...ACTIONS.map(([id, name]) => {
+    const row = document.createElement('div'), b = document.createElement('button');
+    b.textContent = recording === id ? 'Press keys' : s.keys[id] ? pretty(s.keys[id]) : 'None';
+    b.classList.toggle('rec', recording === id);
+    b.setAttribute('aria-label', `${name} shortcut, ${b.textContent}`);
+    b.onclick = () => record(recording === id ? null : id);
+    row.append(name, b);
+    return row;
+  }), note);
+}
+async function record(id, text) {
+  recording = id;
+  drawKeys(id ? 'Use two or more of Control, Option, Shift, Command and a key. Delete removes it, Escape stops.' : text);
+  if (id) await app?.unbind(); else await app?.bind();
+}
+async function press(e) {
+  if (!recording) return;
+  e.preventDefault(); e.stopPropagation();
+  if (e.key === 'Escape') return record(null);
+  const id = recording, old = s.keys[id];
+  if (e.key === 'Backspace' && !(e.ctrlKey || e.altKey || e.metaKey)) { s.keys[id] = ''; app?.save(); return record(null); }
+  const key = keyName(e.code);
+  if (!key) return;  // only a modifier so far
+  const mods = [e.ctrlKey && 'Control', e.altKey && 'Alt', e.shiftKey && 'Shift', e.metaKey && 'Command'].filter(Boolean);
+  if (mods.length < 2) return drawKeys('Hold at least two of Control, Option, Shift and Command.');
+  if (e.ctrlKey && e.altKey) return drawKeys('Claude keeps Control + Option for the Mac screen reader. Try Control + Shift or Option + Shift.');
+  const combo = [...mods, key].join('+'), other = ACTIONS.find(([o]) => o !== id && s.keys[o] === combo);
+  if (other) return drawKeys(`${other[1]} uses ${pretty(combo)} already.`);
+  recording = null;  // no second key while this one is tried
+  if (app && !await app.test(combo)) {
+    s.keys[id] = old;
+    return record(id).then(() => drawKeys(`${pretty(combo)} is not available. Try other keys.`));
+  }
+  s.keys[id] = combo; app?.save();
+  record(null, 'Saved.');
+}
+addEventListener('keydown', press, true);
+$('keysbtn').onclick = () => {
+  const open = $('keys').hidden;
+  $('keysbtn').setAttribute('aria-pressed', open);
+  for (const id of ['modes', 'bars', 'red']) $(id).style.display = open ? 'none' : '';
+  $('keys').hidden = !open;
+  if (open) drawKeys(); else if (recording) record(null);
+};
+
 function paintIcon(c) {
   const x = c.getContext('2d'), k = c.width / 1024;
   const lg = (x0, y0, x1, y1, st) => { const g = x.createLinearGradient(x0, y0, x1, y1); st.forEach(([o, v]) => g.addColorStop(o, v)); return g; };
@@ -370,7 +440,7 @@ async function start(desktop) {
   const full = perms['full-access'] === 'granted' && perms.overlay === 'granted';
 
   if (!full) {
-    for (const id of ['modes', 'bars', 'red', 'name', 'save']) $(id).hidden = true;
+    for (const id of ['modes', 'bars', 'red', 'name', 'save', 'keysbtn']) $(id).hidden = true;
     $('bars').style.display = 'none';
     $('ask').hidden = false;
     const blocked = perms['full-access'] === 'unavailable', denied = Object.values(perms).includes('denied');
@@ -452,27 +522,40 @@ async function start(desktop) {
     draw(); pump();
   }
   let saving = Promise.resolve();
+  const reg = (k, f) => desktop.globalShortcut.register(k, f).catch(() => false);
+  let turn = Promise.resolve();
+  const inTurn = f => turn = turn.then(f, f);  // bind and unbind never overlap
   app = {
     push: pump,
+    show: () => desktop.window.show(),
+    unbind: () => inTurn(() => desktop.globalShortcut.unregisterAll().catch(() => {})),
+    bind: () => inTurn(async () => {
+      await desktop.globalShortcut.unregisterAll().catch(() => {});
+      const bad = [];
+      for (const [id, , f] of ACTIONS) if (s.keys[id] && !await reg(s.keys[id], f)) bad.push(id);
+      return bad;
+    }),
+    test: k => inTurn(async () => {
+      const ok = await reg(k, () => {});
+      if (ok) await desktop.globalShortcut.unregister(k).catch(() => {});
+      return ok;
+    }),
     save: () => saving = saving.then(async () => {
       await desktop.fs.mkdir(DIR, { recursive: true });
-      await desktop.fs.writeFile(FILE, JSON.stringify({ active: s.active, presets: s.presets }, null, 1), 'utf8');
+      await desktop.fs.writeFile(FILE, JSON.stringify({ active: s.active, presets: s.presets, keys: s.keys }, null, 1), 'utf8');
     }).catch(e => say(`Dusk could not save: ${e.message}`))
   };
   try {
     const old = JSON.parse(await desktop.fs.readFile(FILE, 'utf8'));
     if (old.presets?.length === FIRST.length) { s.presets = old.presets; s.active = old.active; }
+    Object.assign(s.keys, old.keys);
   } catch {}  // first start: keep the first presets
   await refresh();
   addEventListener('focus', refresh);
   setInterval(() => { if (s.red !== 'off' || s.brightness < 0) call({ check: 1 }); }, 15000);  // macOS can drop the tint after sleep
 
-  const keys = { D: () => desktop.window.show() };
-  FIRST.forEach((_, i) => keys[i + 1] = () => choose(i));
-  for (const [k, by] of [['-', -2], ['=', 2]]) keys[k] = () => s.ready && change({ brightness: clamp(s.brightness + by, -50, 100) });
-  const taken = [];
-  for (const [k, f] of Object.entries(keys)) if (!await desktop.globalShortcut.register('Alt+Shift+' + k, f).catch(() => false)) taken.push(k);
-  if (taken.length) say(`Another app uses Option + Shift + ${taken.join(', ')}.`);
+  const bad = await app.bind();
+  if (bad.length) say(`Not available: ${bad.map(id => pretty(s.keys[id])).join(', ')}. Change it with the keyboard button.`);
 }
 
 /* ---------- web page ---------- */

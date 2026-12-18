@@ -25,6 +25,7 @@ final class App: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ n: Notification) {
         model.onHotkeyChange = { [weak self] in self?.show(symbol: $0, text: $1) }
+        model.onLinkChange = { [weak self] in self?.fit() }
         screens = Set(RedEngine.displays())
         NotificationCenter.default.addObserver(self, selector: #selector(screensChanged),
             name: NSApplication.didChangeScreenParametersNotification, object: nil)
@@ -63,7 +64,8 @@ final class App: NSObject, NSApplicationDelegate {
     }
 
     @objc private func woke() {
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1) { self.model.screensChanged() }
+        // the monitor and the hub need a few seconds after wake before they answer
+        DispatchQueue.main.asyncAfter(deadline: .now() + 5) { self.model.screensChanged() }
     }
 
     private func openPanel() {
@@ -84,6 +86,9 @@ final class App: NSObject, NSApplicationDelegate {
             return p
         }()
         let size = p.contentView?.fittingSize ?? .zero
+        if p.frame.width >= 1, abs(p.frame.height - size.height) > 0.5 {  // keep the top edge, take the new height
+            p.setFrame(NSRect(x: p.frame.minX, y: p.frame.maxY - size.height, width: size.width, height: size.height), display: false)
+        }
         let s = mouseScreen()
         // Stay where the person put it, unless the pointer is on another screen.
         if p.frame.width < 1 || !s.contains(NSPoint(x: p.frame.midX, y: p.frame.midY)) {
@@ -100,6 +105,17 @@ final class App: NSObject, NSApplicationDelegate {
         if escape == nil {  // Escape belongs to Dusk only while the panel is open
             RegisterEventHotKey(UInt32(kVK_Escape), 0, EventHotKeyID(signature: 0x4455_534B, id: 99),
                                 GetApplicationEventTarget(), 0, &escape)
+        }
+    }
+
+    /// The panel grows and shrinks with its content and keeps its top edge.
+    private func fit() {
+        guard let p = panel, p.isVisible else { return }
+        DispatchQueue.main.async {
+            let h = p.contentView?.fittingSize.height ?? p.frame.height
+            guard abs(h - p.frame.height) > 0.5 else { return }
+            p.setFrame(NSRect(x: p.frame.minX, y: p.frame.maxY - h, width: p.frame.width, height: h), display: true)
+            p.invalidateShadow()
         }
     }
 
@@ -126,7 +142,7 @@ final class App: NSObject, NSApplicationDelegate {
             if added { self?.model.screensChanged() } else { self?.model.repairTint() }
         }
         settle = w
-        DispatchQueue.main.asyncAfter(deadline: .now() + (added ? 2 : 0.7), execute: w)
+        DispatchQueue.main.asyncAfter(deadline: .now() + (added ? 4 : 0.7), execute: w)
     }
 
     private func registerHotkeys() {
@@ -179,7 +195,8 @@ MainActor.assumeIsolated {
     let args = CommandLine.arguments
     if args.count >= 3, args[1] == "--render" {  // offscreen picture of the panel, for checks
         let m = Model()
-        m.active = "Code"; m.brightness = 10; m.contrast = 70; m.connected = true; m.monitorName = "Example monitor"
+        m.active = "Code"; m.brightness = 10; m.contrast = 70; m.connected = true; m.link = .ok; m.monitorName = "Example monitor"
+        if args.contains("lost") { m.connected = false; m.link = .lost }
         if args.contains("edited") { m.brightness = 24; m.red = .light; m.grey = true }
         let scheme: ColorScheme = args.contains("light") ? .light : .dark
         let r = ImageRenderer(content: Panel(m: m)

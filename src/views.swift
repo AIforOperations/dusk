@@ -137,7 +137,8 @@ struct Panel: View {
                     Button("Save to \(m.active ?? "")") { m.saveActive() }
                         .buttonStyle(.plain).font(.system(size: 11, weight: .semibold)).foregroundStyle(Style.duskDeep)
                 } else {
-                    Text(m.monitorName).font(.system(size: 11)).foregroundStyle(.secondary).lineLimit(1)
+                    Text(m.link == .waiting ? "Waiting for the monitor" : m.monitorName)
+                        .font(.system(size: 11)).foregroundStyle(.secondary).lineLimit(1)
                 }
                 Button(action: close) {
                     Image(systemName: "xmark").font(.system(size: 9, weight: .bold))
@@ -156,7 +157,13 @@ struct Panel: View {
                 PillSlider(symbol: "circle.lefthalf.filled", label: "Contrast", warm: false,
                            value: Binding(get: { m.contrast }, set: { m.set(.contrast, $0) }))
             }
-            .disabled(!m.connected).opacity(m.connected ? 1 : 0.35)
+            .disabled(!m.connected && m.link != .waiting).opacity(m.connected || m.link == .waiting ? 1 : 0.35)
+
+            if m.link == .lost {
+                Text("Monitor does not answer. Unplug its cable or hub for 15 seconds. Dusk keeps trying.")
+                    .font(.system(size: 11)).foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
 
             HStack(spacing: 8) {
                 HStack(spacing: 2) {

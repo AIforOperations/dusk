@@ -26,7 +26,7 @@ final class Model: ObservableObject {
     @Published var contrast = 0
     @Published var red: RedLevel = .off
     @Published var grey = false
-    @Published var connected = false
+    @Published var connected = false     // values were read at least once and the monitor is not lost
     @Published var monitorName = "No external monitor"
 
     @Published var atLogin = SMAppService.mainApp.status == .enabled
@@ -36,7 +36,6 @@ final class Model: ObservableObject {
     private let tint = Tint()
     private let queue = DispatchQueue(label: "dusk.monitor", qos: .userInitiated)
     private var pending: [Control: Int] = [:]
-    private var sending = false
 
     init() {
         let d = UserDefaults.standard
@@ -58,21 +57,80 @@ final class Model: ObservableObject {
     func refresh() {
         Grey.forgetIfOff()
         grey = Grey.on
-        monitorName = NSScreen.screens.first {
+        let external = NSScreen.screens.first {
             let n = $0.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? CGDirectDisplayID
             return n.map { CGDisplayIsBuiltin($0) == 0 } ?? false
-        }?.localizedName ?? "No external monitor"
-        queue.async {
+        }
+        monitorName = external?.localizedName ?? "No external monitor"
+        guard external != nil else { link = .none; connected = false; stopRetry(); return }
+        guard busySince == nil else { watch(); return }  // a request is still running: never queue behind it
+        run { () -> (Int?, Int?) in
             let b = Monitor.get(.brightness)
-            let c = b == nil ? nil : Monitor.get(.contrast)
-            DispatchQueue.main.async {
-                self.connected = b != nil
-                guard self.pending.isEmpty, !self.sending else { return }
-                if let b, !(b == 0 && self.brightness < 0) { self.brightness = b; self.dim(b) }
-                if let c { self.contrast = c }
-            }
+            return (b, b == nil ? nil : Monitor.get(.contrast))
+        } done: { b, c in
+            guard let b else { return self.noAnswer() }
+            self.answered()
+            guard self.pending.isEmpty else { return self.pump() }
+            if !(b == 0 && self.brightness < 0) { self.brightness = b; self.dim(b) }
+            if let c { self.contrast = c }
         }
     }
+
+    // MARK: talking to the monitor
+
+    /// ok: the monitor answers. waiting: trying again after 1, 2, 4, 8, 16 s. lost: says so and tries every 30 s.
+    enum Link { case none, ok, waiting, lost }
+    @Published var link = Link.waiting
+    var onLinkChange: (() -> Void)?
+    private var busySince: Date?            // a request is running on the queue
+    private var attempt = 0
+    private var retry: DispatchWorkItem?
+    private static let backoff: [Double] = [1, 2, 4, 8, 16]
+    private static let slow = 30.0, stuckAfter = 2.0
+
+    /// Runs one request on the monitor queue, and notices when it does not come back.
+    private func run<T>(_ work: @escaping () -> T, done: @escaping (T) -> Void) {
+        let started = Date()
+        busySince = started
+        queue.async {
+            let result = work()
+            DispatchQueue.main.async {
+                if self.busySince == started { self.busySince = nil }
+                done(result)
+            }
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + Self.stuckAfter + 0.1) { self.watch() }
+    }
+
+    private func watch() {
+        if let s = busySince, Date().timeIntervalSince(s) > Self.stuckAfter, retry == nil { noAnswer() }
+    }
+
+    private func setLink(_ l: Link) {
+        guard l != link else { return }
+        link = l
+        onLinkChange?()
+    }
+
+    private func answered() {
+        attempt = 0
+        stopRetry()
+        connected = true
+        setLink(.ok)
+    }
+
+    /// No answer, or a request that does not return: try again later, faster at first.
+    private func noAnswer() {
+        let wait: Double
+        if attempt < Self.backoff.count { wait = Self.backoff[attempt]; attempt += 1; setLink(.waiting) }
+        else { wait = Self.slow; connected = false; setLink(.lost) }
+        let w = DispatchWorkItem { [weak self] in self?.retry = nil; self?.refresh() }
+        retry?.cancel()
+        retry = w
+        DispatchQueue.main.asyncAfter(deadline: .now() + wait, execute: w)
+    }
+
+    private func stopRetry() { retry?.cancel(); retry = nil }
 
     /// Called once at launch: take over a red mode that redswitch set through colour profiles.
     func start() {
@@ -95,9 +153,11 @@ final class Model: ObservableObject {
         if Grey.isOurs { Grey.switchOff() }
     }
 
-    /// After wake or when a screen was connected.
+    /// After wake or when a screen was connected: a new start for the monitor.
     func screensChanged() {
         tint.reload()
+        attempt = 0
+        stopRetry()
         refresh()
     }
 
@@ -119,16 +179,15 @@ final class Model: ObservableObject {
     }
 
     /// Sends only the newest value, so a fast slider drag never builds a queue.
+    /// While the monitor does not answer, the newest values wait here.
     private func pump() {
-        guard !sending, !pending.isEmpty else { return }
-        sending = true
+        guard link == .ok, busySince == nil, !pending.isEmpty else { return }
         let batch = pending
         pending = [:]
-        queue.async {
-            for (c, v) in batch { Monitor.set(c, v) }
-            DispatchQueue.main.async {
-                self.sending = false
-                self.pump()
+        run { batch.map { Monitor.set($0.key, $0.value) }.allSatisfy { $0 } } done: { ok in
+            if ok { self.pump() } else {
+                for (c, v) in batch where self.pending[c] == nil { self.pending[c] = v }
+                self.noAnswer()
             }
         }
     }
@@ -176,7 +235,7 @@ final class Model: ObservableObject {
             choose(presets[n - 1])
             onHotkeyChange?(presets[n - 1].symbol, presets[n - 1].id)
         case 5, 6:
-            guard connected else { return }
+            guard connected || link == .waiting else { return }
             set(.brightness, brightness + (n == 5 ? -2 : 2))
             onHotkeyChange?("sun.max.fill", "\(brightness)")
         default: break

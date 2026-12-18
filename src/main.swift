@@ -65,7 +65,8 @@ final class App: NSObject, NSApplicationDelegate {
 
     @objc private func woke() {
         // the monitor and the hub need a few seconds after wake before they answer
-        DispatchQueue.main.asyncAfter(deadline: .now() + 5) { self.model.screensChanged() }
+        model.quietUntil = Date().addingTimeInterval(5)
+        model.screensChanged()
     }
 
     private func openPanel() {
@@ -195,7 +196,7 @@ MainActor.assumeIsolated {
     let args = CommandLine.arguments
     if args.count >= 3, args[1] == "--render" {  // offscreen picture of the panel, for checks
         let m = Model()
-        m.active = "Code"; m.brightness = 10; m.contrast = 70; m.connected = true; m.link = .ok; m.monitorName = "Example monitor"
+        m.active = "Code"; m.brightness = 10; m.contrast = 70; m.connected = true; m.readOnce = true; m.link = .ok; m.monitorName = "Example monitor"
         if args.contains("lost") { m.connected = false; m.link = .lost }
         if args.contains("edited") { m.brightness = 24; m.red = .light; m.grey = true }
         let scheme: ColorScheme = args.contains("light") ? .light : .dark

@@ -62,17 +62,20 @@ final class Model: ObservableObject {
             return n.map { CGDisplayIsBuiltin($0) == 0 } ?? false
         }
         monitorName = external?.localizedName ?? "No external monitor"
-        guard external != nil else { link = .none; connected = false; stopRetry(); return }
+        guard external != nil else { connected = false; stopRetry(); setLink(.none); return }
+        if quietUntil > Date() { return later(quietUntil.timeIntervalSinceNow) }  // just woke: the hub is not ready
         guard busySince == nil else { watch(); return }  // a request is still running: never queue behind it
         run { () -> (Int?, Int?) in
             let b = Monitor.get(.brightness)
             return (b, b == nil ? nil : Monitor.get(.contrast))
         } done: { b, c in
-            guard let b else { return self.noAnswer() }
+            guard let b else { return self.retry == nil ? self.noAnswer() : () }
+            self.readOnce = true
             self.answered()
-            guard self.pending.isEmpty else { return self.pump() }
-            if !(b == 0 && self.brightness < 0) { self.brightness = b; self.dim(b) }
-            if let c { self.contrast = c }
+            // a value the person already chose wins over the one just read
+            if self.pending[.brightness] == nil, !(b == 0 && self.brightness < 0) { self.brightness = b; self.dim(b) }
+            if self.pending[.contrast] == nil, let c { self.contrast = c }
+            self.pump()
         }
     }
 
@@ -83,10 +86,12 @@ final class Model: ObservableObject {
     @Published var link = Link.waiting
     var onLinkChange: (() -> Void)?
     private var busySince: Date?            // a request is running on the queue
+    @Published var readOnce = false         // the real values were read at least once
+    var quietUntil = Date.distantPast       // no requests before this, set after wake
     private var attempt = 0
     private var retry: DispatchWorkItem?
     private static let backoff: [Double] = [1, 2, 4, 8, 16]
-    private static let slow = 30.0, stuckAfter = 2.0
+    private static let slow = 30.0, stuckAfter = 5.0
 
     /// Runs one request on the monitor queue, and notices when it does not come back.
     private func run<T>(_ work: @escaping () -> T, done: @escaping (T) -> Void) {
@@ -131,6 +136,14 @@ final class Model: ObservableObject {
     }
 
     private func stopRetry() { retry?.cancel(); retry = nil }
+
+    /// One more look after the given seconds, without counting it as a failed try.
+    private func later(_ seconds: Double) {
+        let w = DispatchWorkItem { [weak self] in self?.retry = nil; self?.refresh() }
+        retry?.cancel()
+        retry = w
+        DispatchQueue.main.asyncAfter(deadline: .now() + max(0.1, seconds), execute: w)
+    }
 
     /// Called once at launch: take over a red mode that redswitch set through colour profiles.
     func start() {
@@ -181,13 +194,13 @@ final class Model: ObservableObject {
     /// Sends only the newest value, so a fast slider drag never builds a queue.
     /// While the monitor does not answer, the newest values wait here.
     private func pump() {
-        guard link == .ok, busySince == nil, !pending.isEmpty else { return }
+        guard link == .ok, busySince == nil, quietUntil <= Date(), !pending.isEmpty else { return }
         let batch = pending
         pending = [:]
         run { batch.map { Monitor.set($0.key, $0.value) }.allSatisfy { $0 } } done: { ok in
             if ok { self.pump() } else {
                 for (c, v) in batch where self.pending[c] == nil { self.pending[c] = v }
-                self.noAnswer()
+                if self.retry == nil { self.noAnswer() }
             }
         }
     }
@@ -235,7 +248,7 @@ final class Model: ObservableObject {
             choose(presets[n - 1])
             onHotkeyChange?(presets[n - 1].symbol, presets[n - 1].id)
         case 5, 6:
-            guard connected || link == .waiting else { return }
+            guard readOnce, connected || link == .waiting else { return }
             set(.brightness, brightness + (n == 5 ? -2 : 2))
             onHotkeyChange?("sun.max.fill", "\(brightness)")
         default: break

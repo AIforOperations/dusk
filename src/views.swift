@@ -157,7 +157,8 @@ struct Panel: View {
                 PillSlider(symbol: "circle.lefthalf.filled", label: "Contrast", warm: false,
                            value: Binding(get: { m.contrast }, set: { m.set(.contrast, $0) }))
             }
-            .disabled(!m.connected && m.link != .waiting).opacity(m.connected || m.link == .waiting ? 1 : 0.35)
+            .disabled(!(m.readOnce && (m.connected || m.link == .waiting)))
+            .opacity(m.readOnce && (m.connected || m.link == .waiting) ? 1 : 0.35)
 
             if m.link == .lost {
                 Text("Monitor does not answer. Unplug its cable or hub for 15 seconds. Dusk keeps trying.")
